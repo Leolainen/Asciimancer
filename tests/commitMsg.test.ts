@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error: plain JS module without types
-import { lint } from '../scripts/commit-msg.mjs';
+import { lint, MAX_SUBJECT } from '../scripts/commit-msg.mjs';
 
 describe('commit message lint', () => {
   it('accepts conventional commits', () => {
@@ -17,5 +17,12 @@ describe('commit message lint', () => {
     expect(lint('feat: Add thing.')).toHaveLength(2);
     expect(lint('feat!: drop v1')).toEqual([expect.stringMatching(/BREAKING CHANGE/)]);
     expect(lint('feat: x\nno blank line')).toEqual([expect.stringMatching(/blank line/)]);
+  });
+
+  it(`allows subjects up to ${MAX_SUBJECT} characters`, () => {
+    expect(MAX_SUBJECT).toBe(120);
+    const subject = (n: number) => `feat(app): ${'x'.repeat(n - 'feat(app): '.length)}`;
+    expect(lint(subject(MAX_SUBJECT))).toEqual([]);
+    expect(lint(subject(MAX_SUBJECT + 1))).toEqual([`Subject is ${MAX_SUBJECT + 1} chars; keep it ≤ ${MAX_SUBJECT}`]);
   });
 });

@@ -217,7 +217,7 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   `<type>(<optional scope>): <summary>`
   - **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`.
   - **Scopes** follow the source folders: `parser`, `model`, `render`, `export`, `storage`, `app`, `scripts`, plus `docs` and `deps`. The list is enforced by `scripts/commit-msg.mjs`; keep the two in sync.
-  - **Summary:** imperative and lower-case, no trailing period, ≤ 72 chars. Examples:
+  - **Summary:** imperative and lower-case, no trailing period, ≤ 120 chars (`MAX_SUBJECT` in `scripts/commit-msg.mjs`); shorter reads better. Examples:
     - `feat(export): add single-page poster PDF`
     - `fix(parser): keep doors that sit on a square corner`
     - `test(parser): update sample snapshot for snapped windows`

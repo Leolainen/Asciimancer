@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 
 export const TYPES = ['feat', 'fix', 'refactor', 'perf', 'test', 'docs', 'style', 'build', 'chore'];
 export const SCOPES = ['parser', 'model', 'render', 'export', 'storage', 'app', 'docs', 'deps', 'scripts'];
+/** Longest subject line allowed (the user's choice: 72 was too strict). */
+export const MAX_SUBJECT = 120;
 
 /** Returns a list of problems (empty = valid). */
 export function lint(message) {
@@ -16,7 +18,7 @@ export function lint(message) {
   const problems = [];
   if (!TYPES.includes(type)) problems.push(`Unknown type "${type}". Use one of: ${TYPES.join(', ')}`);
   if (scope && !SCOPES.includes(scope)) problems.push(`Unknown scope "${scope}". Use one of: ${SCOPES.join(', ')}`);
-  if (subject.length > 72) problems.push(`Subject is ${subject.length} chars; keep it ≤ 72`);
+  if (subject.length > MAX_SUBJECT) problems.push(`Subject is ${subject.length} chars; keep it ≤ ${MAX_SUBJECT}`);
   if (/^[A-Z]/.test(summary) && !/^[A-Z0-9]{2,}/.test(summary)) problems.push('Start the summary in lower case');
   if (summary.endsWith('.')) problems.push('No period at the end of the summary');
   if (lines[1] !== undefined && lines[1].trim() !== '') problems.push('Leave a blank line after the subject');
