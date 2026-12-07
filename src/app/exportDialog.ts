@@ -10,6 +10,7 @@ import {
   type ExportSettings,
 } from '../export/exporters';
 import { fitPoster, MINI_SQUARE_PT, PAPERS, POSTER_SIZES, ptToMm, type PaperId, type PosterSize } from '../export/layout';
+import { MANY_PAGES, recommendPoster, recommendRoomPaper, smallestIsoSheet } from '../export/recommend';
 import { planRoomMaps } from '../export/rooms';
 import { download, slug } from '../storage/projects';
 import { dialogCss as css, esc, openDialog } from './dialog';
@@ -55,7 +56,15 @@ function posterPlan(l: ExportLevel, size: PosterSize) {
 }
 
 const radio = (name: string, value: string, label: string, hint = '') =>
-  `<label class="${css.option}"><input type="radio" name="${name}" value="${value}" /> ${label}${hint ? ` <span class="${css.itemMeta}">${hint}</span>` : ''}</label>`;
+  `<label class="${css.option}"><input type="radio" name="${name}" value="${value}" /> ${label}` +
+  `<span class="${css.recommended}" data-rec="${name}:${value}" hidden>recommended</span>` +
+  `${hint ? ` <span class="${css.itemMeta}">${hint}</span>` : ''}</label>`;
+
+/** One page at full scale on a print-shop sheet, or "a custom size from a roll". */
+const shopSize = (sq: { w: number; h: number }) => {
+  const iso = smallestIsoSheet(sq);
+  return iso ? `one ${iso} sheet` : 'one custom-size sheet from a print shop roll';
+};
 
 export function openExportDialog(p: ExportDialogProps) {
   const d = openDialog(
@@ -81,7 +90,7 @@ export function openExportDialog(p: ExportDialogProps) {
     </fieldset>
     <fieldset class="${css.fieldset}" data-paper-field>
       <legend class="${css.legend}">Paper</legend>
-      ${(Object.keys(PAPERS) as PaperId[]).map((id) => radio('paper', id, PAPERS[id].name)).join('')}
+      ${(Object.keys(PAPERS) as PaperId[]).map((id) => radio('paper', id, PAPERS[id].name, PAPERS[id].shop ? 'print shop' : '')).join('')}
     </fieldset>
     <fieldset class="${css.fieldset}" data-poster-field>
       <legend class="${css.legend}">Poster size</legend>
@@ -128,7 +137,29 @@ export function openExportDialog(p: ExportDialogProps) {
     poster: (value('poster') ?? 'actual') as PosterSize,
   });
 
+  // Recommendations are preselected until the user picks a size themselves.
+  let paperTouched = false;
+  let posterTouched = false;
+  d.addEventListener('change', (e) => {
+    const name = (e.target as HTMLInputElement).name;
+    if (name === 'paper') paperTouched = true;
+    if (name === 'poster') posterTouched = true;
+  });
+  const recommend = (name: 'paper' | 'poster', value: string, touched: boolean) => {
+    d.querySelector<HTMLElement>(`[data-rec="${name}:${value}"]`)!.hidden = false;
+    if (!touched) check(name, value);
+  };
+
   const update = () => {
+    for (const b of d.querySelectorAll<HTMLElement>('[data-rec]')) b.hidden = true;
+    const pre = read();
+    const preLevels = p.levels(pre.which);
+    if (pre.kind === 'rooms') {
+      const rooms = planRoomMaps(preLevels, pre.paper, pre.overlap, pre.mode);
+      if (rooms.length) recommend('paper', recommendRoomPaper(rooms.map((r) => r.squares)).paper, paperTouched);
+    } else if (pre.kind === 'poster') {
+      recommend('poster', recommendPoster(preLevels.map((l) => ({ w: l.model.width + 2, h: l.model.height + 2 }))), posterTouched);
+    }
     const o = read();
     Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap), poster: o.poster });
     paperField.hidden = o.kind === 'png' || o.kind === 'poster';
@@ -141,7 +172,11 @@ export function openExportDialog(p: ExportDialogProps) {
       plan.innerHTML =
         `<strong>${bp.pages} page${bp.pages === 1 ? '' : 's'}</strong>: ` +
         bp.perLevel.map((l) => `${esc(l.name)} ${l.cols} × ${l.rows} ${l.landscape ? 'landscape' : 'portrait'}`).join(', ') +
-        '. Print at 100 % (“actual size”), not “fit to page”.';
+        '. Print at 100 % (“actual size”), not “fit to page”.' +
+        (bp.pages > MANY_PAGES
+          ? `<br />That's a lot of paper. A <strong>Poster PDF</strong> at actual size gives the same scale on ` +
+            `${levels.map((l) => shopSize({ w: l.model.width + 2, h: l.model.height + 2 })).join(' / ')}.`
+          : '');
     } else if (o.kind === 'rooms') {
       const rooms = planRoomMaps(levels, o.paper, o.overlap, o.mode);
       if (!rooms.length) {
@@ -158,7 +193,8 @@ export function openExportDialog(p: ExportDialogProps) {
             .map((r) => {
               const pg = r.cols * r.rows;
               const size = `${r.squares.w - 2} × ${r.squares.h - 2} squares`;
-              const pagesText = pg === 1 ? '1 page' : `${pg} pages (${r.cols} × ${r.rows}), too big for one sheet`;
+              const pagesText =
+                pg === 1 ? '1 page' : `${pg} pages (${r.cols} × ${r.rows}); fits on ${shopSize(r.squares)}`;
               const hidden = r.hiddenForPlayers && o.mode === 'player' ? ' <em>(secret room: prints as solid rock on the player map)</em>' : '';
               return `${multi ? `${esc(r.level)} · ` : ''}${esc(r.title)}: ${size}, ${pagesText}${hidden}`;
             })
@@ -166,8 +202,13 @@ export function openExportDialog(p: ExportDialogProps) {
           '<br />Print at 100 % (“actual size”), not “fit to page”.';
       }
     } else if (o.kind === 'poster') {
+      const why =
+        o.poster === 'actual' && recommendPoster(levels.map((l) => ({ w: l.model.width + 2, h: l.model.height + 2 }))) === 'actual'
+          ? '<br />Even A0 is too small for 1 inch squares here, so actual size (a custom length from a roll) is recommended.'
+          : '';
       plan.innerHTML =
         levels.map((l) => posterPlan(l, o.poster)).join('<br />') +
+        why +
         '<br />Ask the print shop to print at 100 %, without scaling.';
     } else if (o.kind === 'handout') {
       plan.textContent = `${levels.length} page${levels.length === 1 ? '' : 's'}, one per level.`;

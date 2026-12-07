@@ -74,6 +74,13 @@ The full feature spec is in [SPEC.md](SPEC.md).
     dialog shows the resulting square size and says whether miniatures fit (they need ~25 mm).
   - Rendered at 150 dpi; very large maps get a lower resolution, which the dialog mentions.
 - **Handout PDF**: each level fitted to one page (A4, A3 or Letter) with a title.
+- **Recommended sizes**: for Room battle maps and Poster PDF the dialog marks a recommended
+  size and preselects it until you pick one yourself.
+  - Room battle maps: A4 if every marked room fits one A4 page, otherwise A3. Rooms that still
+    need several pages say which single sheet would hold them (e.g. "fits on one A2 sheet").
+  - Poster: the smallest of A3–A0 that keeps 1 inch squares, else actual size.
+  - A whole-level battle map over 12 pages suggests a Poster PDF instead.
+- Paper sizes A2, A1 and A0 are listed for paged exports too; they need a print shop.
 - Every export can be the GM or the player version. The player version uses the current
   "Player labels" setting; GM exports include notes only if "Show notes" is on.
 

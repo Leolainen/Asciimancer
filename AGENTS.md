@@ -140,6 +140,7 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - Handout: fitted to one page.
 - **Room battle maps:** `rooms.ts` (pure) picks the rooms marked `RoomStyle.battleMap`, crops each with a 1-square border and plans its pages.
   - `exportRoomMaps` fades everything outside the room (a paper-coloured mask with the room's squares and walls cut out), then reuses `addTiledPages`, the same tiling as the whole-level battle map.
+- **Recommendations:** `recommend.ts` (pure) picks the recommended paper/poster size; the dialog shows a badge and preselects it until the user chooses.
 - **Exporters:** `exporters.ts` renders at print resolution (100 px per inch for battle maps, ~200 dpi for handouts, 70 px per square for PNG).
   - Canvases are capped at 60 MP / 16k px per side.
 

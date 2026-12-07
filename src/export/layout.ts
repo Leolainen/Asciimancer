@@ -1,10 +1,16 @@
 /** Page layout for print exports (pure; all sizes in PDF points, 72 per inch). */
 
-export type PaperId = 'a4' | 'a3' | 'letter';
+export type PaperId = 'a4' | 'a3' | 'a2' | 'a1' | 'a0' | 'letter';
 
-export const PAPERS: Record<PaperId, { name: string; w: number; h: number }> = {
-  a4: { name: 'A4', w: 595.28, h: 841.89 },
-  a3: { name: 'A3', w: 841.89, h: 1190.55 },
+const mm = (v: number) => (v * 72) / 25.4;
+
+/** Paper for paged exports. A2 and larger need a print shop (`shop`). */
+export const PAPERS: Record<PaperId, { name: string; w: number; h: number; shop?: boolean }> = {
+  a4: { name: 'A4', w: mm(210), h: mm(297) },
+  a3: { name: 'A3', w: mm(297), h: mm(420) },
+  a2: { name: 'A2', w: mm(420), h: mm(594), shop: true },
+  a1: { name: 'A1', w: mm(594), h: mm(841), shop: true },
+  a0: { name: 'A0', w: mm(841), h: mm(1189), shop: true },
   letter: { name: 'US Letter', w: 612, h: 792 },
 };
 
