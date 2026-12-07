@@ -135,9 +135,9 @@ const flows = {
     await page.click('[data-goto]');
     eq((await a.draft()).active, 0, 'jumped to level 1');
     await page.eval(`document.querySelector('[data-select="0"]').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))`);
-    await page.eval(`(() => { const i = document.querySelector('[data-levels] input'); i.value = 'Borgen'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
+    await page.eval(`(() => { const i = document.querySelector('[data-levels] input'); i.value = 'Old Abbey'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); })()`);
     await sleep(200);
-    eq((await a.draft()).levels.map((l) => l.name), ['Borgen', 'Level 2'], 'renamed level');
+    eq((await a.draft()).levels.map((l) => l.name), ['Old Abbey', 'Level 2'], 'renamed level');
   },
 
   async migration(page, a, url) {
@@ -152,13 +152,13 @@ const flows = {
   },
 
   async projects(page, a) {
-    await page.fill('[data-project-name]', 'Borgen');
+    await page.fill('[data-project-name]', 'Old Abbey');
     await sleep(900); // autosave debounce
     await page.click('[data-projects]');
     await page.waitFor(`document.querySelector('dialog [data-list]') && !document.querySelector('dialog [data-list]').textContent.includes('Loading')`);
     await page.click('dialog [data-export]');
-    const json = JSON.parse((await download(/^borgen\.json$/)).bytes.toString('utf8'));
-    eq([json.format, json.name, json.levels.length], ['dungeon-mapgen', 'Borgen', 1], 'exported json');
+    const json = JSON.parse((await download(/^old-abbey\.json$/)).bytes.toString('utf8'));
+    eq([json.format, json.name, json.levels.length], ['dungeon-mapgen', 'Old Abbey', 1], 'exported json');
     await page.click('dialog [data-new]');
     await sleep(500);
     eq(await page.eval(`document.querySelector('[data-project-name]').value`), 'Untitled dungeon', 'new project');
@@ -166,10 +166,10 @@ const flows = {
     await page.waitFor(`document.querySelectorAll('dialog [data-open]').length === 1`);
     await page.click('dialog [data-open]');
     await sleep(700);
-    eq(await page.eval(`document.querySelector('[data-project-name]').value`), 'Borgen', 'reopened project');
+    eq(await page.eval(`document.querySelector('[data-project-name]').value`), 'Old Abbey', 'reopened project');
     await page.click('[data-projects]');
     await page.waitFor(`document.querySelector('dialog [data-file]')`);
-    await page.setFiles('dialog [data-file]', [join(DL, 'borgen.json')]);
+    await page.setFiles('dialog [data-file]', [join(DL, 'old-abbey.json')]);
     await sleep(800);
     await page.click('[data-projects]');
     await page.waitFor(`document.querySelectorAll('dialog li').length === 3`, 5000);

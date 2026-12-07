@@ -1,7 +1,21 @@
-# Dungeon Map Generator
+# Asciimancer
 
-Browser app that turns an ASCII dungeon map into a styled D&D 5e battle map
-(hand-drawn ink, parchment/sepia or classic blue). Runs locally, no server.
+**ASCII to dungeon map generator.** Sketch it in text, play it on a real map.
+
+Scribble your dungeon with `+`, `-`, `|` and a few letters, and Asciimancer conjures it into a
+gorgeous D&D 5e battle map in seconds. Pick hand-drawn ink, weathered parchment or classic
+blueprint blue. Dress the rooms with floors, braziers, barrels and treasure chests, stack whole levels
+connected by stairs, and print it: full-size battle maps, a single poster, handouts for your
+players, or one page for each encounter room.
+
+No ASCII map yet? Asciimancer writes the prompt for you: describe your dungeon, paste the prompt
+into your favourite AI chatbot, and paste the map it draws back in.
+
+- **Fast:** change a line of text, see the map redraw instantly.
+- **Table-ready:** true 1-inch squares, GM and player versions, secret rooms hidden from players.
+- **Yours:** runs entirely in your browser. No account, no server, no upload. Projects autosave.
+
+## Getting started
 
 ```sh
 npm install

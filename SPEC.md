@@ -1,4 +1,4 @@
-# Dungeon Map Generator — Spec (v1)
+# Asciimancer — Spec (v1)
 
 Browser app: paste an ASCII dungeon map, get a styled D&D 5e map image.
 Decided in interview 2026-12-07.

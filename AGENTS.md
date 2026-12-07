@@ -1,4 +1,4 @@
-# AGENTS.md: working on Dungeon Map Generator
+# AGENTS.md: working on Asciimancer
 
 Read this before changing anything. [SPEC.md](SPEC.md) holds the product decisions (agreed
 with the user in an interview). [README.md](README.md) holds user-facing behaviour.
@@ -10,6 +10,7 @@ A local, static, browser-only app: paste an ASCII dungeon map, get a styled D&D 
 - **Styling:** three drawing styles, with per-room styling.
 - **Editing:** props, multiple levels, and GM/player versions.
 - **Output:** PNG and print PDFs, with IndexedDB autosave and `.json` import/export.
+- **Name:** Asciimancer ("ASCII to dungeon map generator"). The storage identifiers keep the old name `dungeon-mapgen` on purpose: the IndexedDB name, the `dungeon-mapgen:draft` localStorage key and the `.json` `format` field. Renaming them would lose users' saved projects and break exported files. Don't change them without a migration.
 - **No backend.** UI text is in English, though the user's own maps use Swedish labels (å/ä/ö must work everywhere).
 
 The sample dungeon `tests/fixtures/sample.txt` (also the app's default map) uses the user's map format:

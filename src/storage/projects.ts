@@ -100,7 +100,7 @@ export function projectFromJson(text: string): ProjectData {
   } catch {
     throw new Error("This file isn't valid JSON.");
   }
-  if (!isObj(raw) || raw.format !== FORMAT) throw new Error("This isn't a Dungeon Map Generator project file.");
+  if (!isObj(raw) || raw.format !== FORMAT) throw new Error("This isn't an Asciimancer project file.");
   if (typeof raw.version !== 'number' || raw.version > VERSION) {
     throw new Error('This project was saved by a newer version of the app.');
   }

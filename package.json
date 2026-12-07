@@ -1,5 +1,6 @@
 {
-  "name": "dungeon-mapgen",
+  "name": "asciimancer",
+  "description": "Asciimancer: turn ASCII sketches into styled D&D 5e dungeon maps, battle maps and handouts.",
   "private": true,
   "version": "0.1.0",
   "license": "MIT",

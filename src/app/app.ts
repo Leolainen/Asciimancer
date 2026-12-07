@@ -101,7 +101,10 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   root.innerHTML = `
     <div class="${css.app}">
       <header class="${css.toolbar}">
-        <h1 class="${css.brand}" title="Dungeon Map Generator">DMG</h1>
+        <div class="${css.brandBlock}">
+          <h1 class="${css.brand}">Asciimancer</h1>
+          <span class="${css.tagline}">ASCII to dungeon map generator</span>
+        </div>
         <input class="${css.projectName}" data-project-name aria-label="Project name" spellcheck="false" />
         <button class="${css.button}" data-projects>Projects</button>
         <label class="${css.field}">Style
