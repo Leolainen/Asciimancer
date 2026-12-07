@@ -143,6 +143,7 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - `flush()` forces the IndexedDB write. Call it before switching projects.
   - Old draft formats are migrated on load; keep migrations when changing the state shape.
 - **Dialogs** use `openDialog()` in `dialog.ts`: a native `<dialog>` with a shared `dialog.module.css`. Global keyboard shortcuts are disabled while a dialog is open.
+- **Phone layout** (`@media (max-width: 760px)` in the `*.module.css` files): one scrolling column with no sideways scroll. The `[data-collapse]` buttons fold the ASCII and map sections (`data-collapsed` on the section); they are hidden on desktop. The desktop layout must not change; the e2e `mobile` flow guards the phone layout.
 - **Viewer:** `viewer.ts` handles pan/zoom/fit and pointer routing through `PointerHandler`.
   - A click is a press that moves less than 4 px.
   - `down()` returns true to take the drag (prop moves); otherwise the drag pans.

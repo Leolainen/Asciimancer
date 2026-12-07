@@ -166,3 +166,60 @@
   color: var(--color-muted);
   white-space: nowrap;
 }
+
+/* Section fold buttons: only shown in the phone layout below. */
+.collapse { display: none; }
+
+/* Phone layout: one scrolling column, the editor and the map can be folded away. */
+@media (max-width: 760px) {
+  .app {
+    height: auto;
+    min-height: 100vh;
+  }
+  .toolbar { gap: var(--space-2); }
+  .spacer { display: none; }
+  /* Brand on its own row, so the project name gets the room. */
+  .brandBlock { flex-basis: 100%; }
+  .projectName {
+    flex: 1;
+    min-width: 180px;
+  }
+  .main,
+  .withInspector {
+    display: flex;
+    flex-direction: column;
+  }
+  .desktopOnly { display: none; }
+  .collapse {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    padding: var(--space-2) var(--space-3);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .collapse::after {
+    content: '▾';
+    color: var(--color-muted);
+  }
+  .collapse[aria-expanded='false']::after { content: '▸'; }
+  /* Folded: keep only the fold button. */
+  .column[data-collapsed] > :not(.collapse) { display: none !important; }
+  .editor {
+    flex: none;
+    height: 45vh;
+    height: 45svh;
+  }
+  .parser {
+    flex: none;
+    height: 65vh;
+    height: 65svh;
+  }
+}

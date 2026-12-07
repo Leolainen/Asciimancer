@@ -31,3 +31,8 @@
   font-size: 12px;
   color: var(--color-muted);
 }
+
+/* Phone layout: let prop groups wrap instead of widening the page. */
+@media (max-width: 760px) {
+  .group { flex-wrap: wrap; }
+}

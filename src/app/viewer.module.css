@@ -17,3 +17,12 @@
   transform-origin: 0 0;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
 }
+
+/* Phone layout: the page scrolls, so the map needs its own height. */
+@media (max-width: 760px) {
+  .viewport {
+    flex: none;
+    height: 65vh;
+    height: 65svh;
+  }
+}

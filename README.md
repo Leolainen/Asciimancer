@@ -105,6 +105,12 @@ The full feature spec is in [SPEC.md](SPEC.md).
 - Every export can be the GM or the player version. The player version uses the current
   "Player labels" setting; GM exports include notes only if "Show notes" is on.
 
+### Phones
+- On screens up to 760 px wide everything stacks in one scrolling column. The **ASCII map**
+  and **Map** sections fold away with a tap on their headings.
+- Drag to pan the map. There is no pinch-zoom yet; use **Fit** to see the whole map.
+- Tapping a room opens its panel below the map.
+
 ### AI prompt
 - **AI prompt** gives you a prompt to paste into ChatGPT, Claude or another AI so it writes
   ASCII maps this app can read. It's generated from the same legend the parser uses, and its

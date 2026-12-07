@@ -156,3 +156,12 @@
   background: var(--color-accent);
   color: var(--color-on-accent);
 }
+
+/* Phone layout: put each option's description on its own line, under its name. */
+@media (max-width: 760px) {
+  .option { flex-wrap: wrap; }
+  .option > .itemMeta {
+    flex-basis: 100%;
+    padding-left: 22px;
+  }
+}

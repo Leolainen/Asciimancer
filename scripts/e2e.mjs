@@ -208,6 +208,32 @@ const flows = {
     await page.click('dialog [data-dialog-close]');
   },
 
+  async mobile(page, a) {
+    await page.resize(390, 844);
+    try {
+      await sleep(300);
+      const pageWidth = () => page.eval('document.documentElement.scrollWidth');
+      eq(await pageWidth(), 390, 'no sideways scrolling on a phone');
+      const sections = () => page.eval(`[...document.querySelectorAll('[data-collapse]')].map(b => [b.textContent, b.getAttribute('aria-expanded'), b.closest('section').hasAttribute('data-collapsed')])`);
+      eq(await sections(), [['ASCII map', 'true', false], ['Map', 'true', false]], 'both sections open');
+      await page.click('[data-collapse]');
+      eq((await sections())[0], ['ASCII map', 'false', true], 'ASCII map folded');
+      assert(await page.eval(`document.querySelector('[data-ascii]').offsetHeight === 0`), 'editor hidden when folded');
+      await page.eval(`document.querySelector('canvas[data-map]').scrollIntoView({ block: 'center' })`);
+      await sleep(200);
+      await a.clickRoom('05');
+      eq(await a.panelTitle(), '05 · CLOISTER', 'room panel opens on a phone');
+      eq(await pageWidth(), 390, 'room panel stays within the screen');
+      await page.eval(`document.querySelectorAll('[data-collapse]')[1].click()`);
+      assert(await page.eval(`document.querySelector('canvas[data-map]').closest('[data-stage]').offsetHeight < 80`), 'map folded');
+      await page.click('[data-export]');
+      eq(await pageWidth(), 390, 'export dialog fits');
+      await page.click('dialog [data-dialog-close]');
+    } finally {
+      await page.resize(1440, 900);
+    }
+  },
+
   async prompt(page) {
     await page.click('[data-ai-prompt]');
     await page.fill('dialog [data-desc]', 'A small goblin cave.');

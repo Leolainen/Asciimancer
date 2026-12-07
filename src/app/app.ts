@@ -138,12 +138,14 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
       <nav data-levels></nav>
       <main class="${css.main}">
         <section class="${css.column}">
-          <h2 class="${css.heading}">ASCII map</h2>
+          <h2 class="${css.heading} ${css.desktopOnly}">ASCII map</h2>
+          <button class="${css.collapse}" data-collapse aria-expanded="true">ASCII map</button>
           <textarea class="${css.editor}" spellcheck="false" data-ascii></textarea>
           <div class="${css.status}" data-status></div>
           <ul class="${css.warnings}" data-warnings hidden></ul>
         </section>
         <section class="${css.column}" data-stage>
+          <button class="${css.collapse}" data-collapse aria-expanded="true">Map</button>
           <div data-palette></div>
           <pre class="${css.parser}" data-parser hidden></pre>
         </section>
@@ -168,6 +170,14 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   const palette = $<HTMLElement>('[data-palette]');
   const levelTabs = $<HTMLElement>('[data-levels]');
   const propsToggle = $<HTMLButtonElement>('[data-props-toggle]');
+  // Phone layout only (the buttons are hidden on desktop): fold the ASCII editor or the map away.
+  for (const b of root.querySelectorAll<HTMLButtonElement>('[data-collapse]')) {
+    b.addEventListener('click', () => {
+      const open = b.getAttribute('aria-expanded') !== 'true';
+      b.setAttribute('aria-expanded', String(open));
+      b.closest('section')!.toggleAttribute('data-collapsed', !open);
+    });
+  }
   const main = $<HTMLElement>('main');
   const projectName = $<HTMLInputElement>('[data-project-name]');
 
