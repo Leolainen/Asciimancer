@@ -51,8 +51,8 @@ export class Viewer {
   private panY = 0;
   private renderTimer = 0;
   private fitted = false;
-  /** The user zoomed or panned since the last fit; don't refit on resize then. */
-  private userMoved = false;
+  /** Viewport size at the last layout, to keep the map centred when it changes. */
+  private lastSize = { w: 0, h: 0 };
 
   constructor() {
     this.el = document.createElement('div');
@@ -69,8 +69,18 @@ export class Viewer {
       if (e.buttons === 0) this.handler.hover?.(this.toMap(e), e);
     });
     this.el.addEventListener('pointerleave', () => this.handler.hover?.(null, null));
+    // Panels opening/closing resize the viewport: keep zoom and the map's centre where they were
+    // (refitting here made the map jump under the cursor on every room/prop click).
     new ResizeObserver(() => {
-      if (this.scene && (!this.fitted || !this.userMoved)) this.fit();
+      const w = this.el.clientWidth;
+      const h = this.el.clientHeight;
+      if (this.scene && !this.fitted) this.fit();
+      else if (this.lastSize.w && this.lastSize.h) {
+        this.panX += (w - this.lastSize.w) / 2;
+        this.panY += (h - this.lastSize.h) / 2;
+        this.applyTransform();
+      }
+      this.lastSize = { w, h };
     }).observe(this.el);
   }
 
@@ -100,7 +110,6 @@ export class Viewer {
     const vh = this.el.clientHeight;
     if (!vw || !vh) return;
     this.fitted = true;
-    this.userMoved = false;
     this.zoom = Math.min(vw / width, vh / height) * 0.96;
     this.panX = (vw - width * this.zoom) / 2;
     this.panY = (vh - height * this.zoom) / 2;
@@ -167,7 +176,6 @@ export class Viewer {
 
   private onWheel(e: WheelEvent) {
     e.preventDefault();
-    this.userMoved = true;
     const rect = this.el.getBoundingClientRect();
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
@@ -200,7 +208,6 @@ export class Viewer {
       }
       this.panX = ev.clientX - startX;
       this.panY = ev.clientY - startY;
-      if (dragged) this.userMoved = true;
       this.applyTransform();
     };
     const up = (ev: PointerEvent) => {
