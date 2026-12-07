@@ -90,7 +90,58 @@ passes.
 
 ---
 
-### 2. Share by link
+### 2. Collapse the ASCII panel on desktop
+Status: todo
+
+**Why (user request, 2026-12-07):** on desktop the ASCII map column takes a third of the width.
+When the user is working on the map itself (styling rooms, placing props), it should fold away
+to give the map the room. Phones already fold it vertically (the `[data-collapse]` buttons);
+the desktop layout is side by side, so desktop gets a **horizontal** collapse: the column
+shrinks to a thin strip at the left edge.
+
+**Decisions (user):**
+- The collapsed state **survives reloads** (view state in the draft, like `showPalette`; not part
+  of the project or its undo history).
+- **Keep the map's zoom** when the panel collapses or expands. No refit: "it is annoying when one
+  action affects another part of an application."
+- **No keyboard shortcut** for now.
+
+**Design:**
+- Desktop only (`min-width: 761px`): the phone layout and its fold buttons stay as they are.
+- **Expanded:** a small "‹" collapse button at the right end of the "ASCII map" heading row
+  (`aria-label="Hide ASCII map"`, `aria-expanded="true"`).
+- **Collapsed:** the column becomes a strip about 36 px wide. It holds a "›" expand button and the
+  label "ASCII map" written vertically (`writing-mode: vertical-rl`); clicking anywhere on the
+  strip expands it. The textarea, status line and warnings are hidden, not removed, so the
+  editor keeps its text, caret and scroll position.
+- **Warnings stay visible:** when the map has parser or stairs warnings, the strip shows a
+  warning badge with the count (`title` lists them), so collapsing never hides a problem.
+- **Layout:** `.main` gets a class toggling `grid-template-columns` from
+  `minmax(280px, 34%) 1fr` to `36px 1fr`, and `.withInspector` from `minmax(240px, 28%) 1fr 300px`
+  to `36px 1fr 300px`. No animation needed (optional: a short `transition` if it stays smooth;
+  the viewer re-renders on resize, so test that it doesn't stutter).
+- **State:** `state.asciiCollapsed: boolean` in `ViewState` (saved in the localStorage draft;
+  old drafts without it default to expanded). Toggling calls `save()`, which doesn't record an
+  undo step, because view state isn't project data.
+- Undo that changes the ASCII while the panel is collapsed doesn't expand it.
+- Feature 7 (clickable warnings) must expand the panel before jumping to a line.
+
+**Scripts to add:** none; add an e2e flow `collapse`.
+
+**Tests:** e2e `collapse` at 1440 × 900:
+- Collapse: the ASCII column is ≤ 40 px wide, the map viewport got wider, the map zoom is
+  unchanged, and there is still no sideways scrolling.
+- A map with a warning shows the badge on the strip, with the right count.
+- Expand: the editor is back with the same text; the state survives a reload.
+- At 390 px (phone) the strip and collapse button are hidden and the existing fold buttons work.
+
+**Done when:** the ASCII panel folds to a strip on desktop and back, warnings stay visible when
+folded, the choice survives a reload, and the phone layout is unchanged. Check the look with
+a screenshot of both states (one image each) before calling it done.
+
+---
+
+### 3. Share by link
 Status: todo
 
 **Why:** the app is hosted on GitHub Pages now. A link is the easiest way to send a map to a
@@ -128,7 +179,7 @@ readable error; e2e flow: copy the link, open it in a fresh page, the project ap
 
 ---
 
-### 3. Secret doors and traps
+### 4. Secret doors and traps
 Status: todo
 
 **Why:** secret doors are a dungeon staple, and the legend has no symbol for one. Traps are the
@@ -151,7 +202,7 @@ other common GM-only marking.
 - Render: per-theme drawing in `render/walls.ts` / features. `hideRooms`-style player
   transform: `Edge.Secret` → `Edge.Wall`, traps removed. Keep this in one function next to
   `hideRooms` in `render/geometry.ts`, so every exporter gets it for free.
-- VTT export (feature 8) will map secret doors to its secret-door type.
+- VTT export (feature 9) will map secret doors to its secret-door type.
 
 **Scripts to add:** none; `npm run parse` and `npm run shots` cover it. Add a small fixture
 `tests/fixtures/secrets.txt` and render it with `npm run shots -- --ascii tests/fixtures/secrets.txt`.
@@ -164,7 +215,7 @@ player transform (no secret or trap visible), prompt example still parses with z
 
 ---
 
-### 4. GM key in the handout PDF (optional)
+### 5. GM key in the handout PDF (optional)
 Status: todo
 
 **Why:** a printed cheat sheet that matches the map: each room's number, name and GM notes.
@@ -193,7 +244,7 @@ it's off.
 
 ---
 
-### 5. Works offline, installable
+### 6. Works offline, installable
 Status: todo
 
 **Why:** usable at the table without wifi, and from the phone's home screen.
@@ -229,7 +280,7 @@ to install it.
 
 ---
 
-### 6. Clickable warnings
+### 7. Clickable warnings
 Status: todo
 
 **Why:** parser warnings say what's wrong but not where. Clicking one should jump to the line in
@@ -244,7 +295,8 @@ the ASCII editor.
   stairs warnings (`model/project.ts`), `scripts/debug-parse.ts`, and tests (`m.warnings`
   assertions; most compare to `[]` and keep working).
 - In the app, a warning with a line becomes a button: it selects that line in the textarea,
-  scrolls it into view and focuses it. On phones, unfold the ASCII section first.
+  scrolls it into view and focuses it. Unfold the ASCII section first (phones), and expand the
+  collapsed ASCII panel first (desktop, feature 2).
 
 **Scripts to add:** none; `npm run parse` should print `line:col` for each warning (update it).
 
@@ -255,7 +307,7 @@ bad ruler, click the warning, the caret is on that line.
 
 ---
 
-### 7. Example maps
+### 8. Example maps
 Status: todo
 
 **Why:** new users shouldn't face an empty editor. A few good samples also show off the format.
@@ -284,7 +336,7 @@ e2e: create a project from an example and check its name and level count.
 
 ---
 
-### 8. Export for virtual tabletops (Universal VTT)
+### 9. Export for virtual tabletops (Universal VTT)
 Status: todo
 
 **Why:** lets the map be used in Foundry VTT, Roll20 (via importers), Owlbear Rodeo, and so on,
@@ -301,7 +353,7 @@ campfires) as lights (suggest: yes, they're props we already know).
 - Pure converter `src/export/uvtt.ts`: `MapModel` (+ props) → the JSON minus the image. It works
   in squares, which is what the format wants. Walls come from `vEdges`/`hEdges`, merged into
   long polylines; doors and windows become portals; drapes don't block sight; secret doors
-  (feature 3) become walls in player exports.
+  (feature 4) become walls in player exports.
 - The exporter adds the image using the existing PNG export (GM or player version), so the
   picture matches.
 - Export dialog: a new "VTT file (.dd2vtt)" format.
@@ -322,7 +374,7 @@ it, and say so in the report.
 
 ---
 
-### 9. Props from keywords
+### 10. Props from keywords
 Status: todo
 
 **Why:** a note like "barrels" could place barrels automatically. In SPEC.md's "Later" list.
