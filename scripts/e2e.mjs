@@ -224,6 +224,25 @@ const flows = {
       await a.clickRoom('05');
       eq(await a.panelTitle(), '05 · CLOISTER', 'room panel opens on a phone');
       eq(await pageWidth(), 390, 'room panel stays within the screen');
+      await page.key('Escape', { vk: 27 });
+      // Pinch zoom: doubling the finger distance doubles the zoom and keeps the map point between the fingers in place.
+      const square = async () => (await a.point(1, 0)).x - (await a.point(0, 0)).x;
+      const before = await square();
+      const anchor = await a.point(12, 15);
+      await page.pinch(anchor, 60, 120);
+      eq(Math.round(((await square()) / before) * 10) / 10, 2, 'pinch out doubles the zoom');
+      const after = await a.point(12, 15);
+      assert(Math.hypot(after.x - anchor.x, after.y - anchor.y) < 3, `map point under the fingers moved: ${JSON.stringify([anchor, after])}`);
+      eq(await page.eval(`window.__dmg.state.selected ?? null`), null, 'a pinch does not select a room');
+      await page.pinch(anchor, 120, 60);
+      eq(Math.round(((await square()) / before) * 10) / 10, 1, 'pinch in zooms back');
+      // One finger still pans, and a tap still selects.
+      const o = await a.point(0, 0);
+      await page.touchDrag(anchor, { x: anchor.x - 40, y: anchor.y });
+      eq(Math.round((await a.point(0, 0)).x - o.x), -40, 'one-finger drag pans');
+      const room = await a.roomPoint('05');
+      await page.touchDrag(room, room);
+      eq(await a.panelTitle(), '05 · CLOISTER', 'tap selects a room');
       await page.eval(`document.querySelectorAll('[data-collapse]')[1].click()`);
       assert(await page.eval(`document.querySelector('canvas[data-map]').closest('[data-stage]').offsetHeight < 80`), 'map folded');
       await page.click('[data-export]');

@@ -6,6 +6,18 @@ import css from './viewer.module.css';
 /** CSS pixels per square at zoom 1. */
 const BASE = 32;
 const MAX_CANVAS_PIXELS = 24_000_000;
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 8;
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
+/** Two-finger gesture state, captured when the second finger lands. */
+interface Pinch {
+  dist: number;
+  /** Map point (in zoom-1 CSS px) under the fingers' midpoint at the start. */
+  anchorX: number;
+  anchorY: number;
+  zoom: number;
+}
 
 export interface Scene {
   model: MapModel;
@@ -33,7 +45,7 @@ export interface PointerHandler {
 }
 
 /**
- * Pan (drag) and zoom (wheel) view of the rendered map. The base map is cached; props,
+ * Pan (drag) and zoom (wheel, or pinch with two fingers) view of the rendered map. The base map is cached; props,
  * labels and selection are redrawn on top without re-rendering the base.
  */
 export class Viewer {
@@ -53,6 +65,11 @@ export class Viewer {
   private fitted = false;
   /** Viewport size at the last layout, to keep the map centred when it changes. */
   private lastSize = { w: 0, h: 0 };
+  /** Fingers/pointers currently down, in viewport-relative CSS px. */
+  private pointers = new Map<number, { x: number; y: number }>();
+  private pinch: Pinch | null = null;
+  /** True once the current gesture became a pinch: it then never pans, drags or clicks. */
+  private pinched = false;
 
   constructor() {
     this.el = document.createElement('div');
@@ -69,6 +86,15 @@ export class Viewer {
       if (e.buttons === 0) this.handler.hover?.(this.toMap(e), e);
     });
     this.el.addEventListener('pointerleave', () => this.handler.hover?.(null, null));
+    // Pinch zoom (touch): tracked for every pointer, separately from the one-pointer drag below.
+    this.el.addEventListener('pointermove', (e) => this.onPinchMove(e));
+    const lift = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      if (this.pointers.size < 2) this.pinch = null;
+    };
+    this.el.addEventListener('pointerup', lift);
+    this.el.addEventListener('pointercancel', lift);
+    this.el.addEventListener('lostpointercapture', lift);
     // Panels opening/closing resize the viewport: keep zoom and the map's centre where they were
     // (refitting here made the map jump under the cursor on every room/prop click).
     new ResizeObserver(() => {
@@ -188,11 +214,39 @@ export class Viewer {
     const mx = e.clientX - rect.left;
     const my = e.clientY - rect.top;
     const factor = Math.exp(-e.deltaY * 0.0015);
-    const zoom = Math.min(8, Math.max(0.1, this.zoom * factor));
+    this.zoomAround(mx, my, clampZoom(this.zoom * factor));
+  }
+
+  /** Sets the zoom, keeping the map point under viewport position (x, y) in place. */
+  private zoomAround(x: number, y: number, zoom: number) {
     const k = zoom / this.zoom;
-    this.panX = mx - (mx - this.panX) * k;
-    this.panY = my - (my - this.panY) * k;
+    this.panX = x - (x - this.panX) * k;
+    this.panY = y - (y - this.panY) * k;
     this.zoom = zoom;
+    this.applyTransform();
+    this.scheduleRender();
+  }
+
+  private localPoint(e: PointerEvent) {
+    const rect = this.el.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  /** Distance and midpoint of the first two pointers. */
+  private twoFingers() {
+    const [a, b] = [...this.pointers.values()];
+    return { dist: Math.hypot(b!.x - a!.x, b!.y - a!.y), x: (a!.x + b!.x) / 2, y: (a!.y + b!.y) / 2 };
+  }
+
+  private onPinchMove(e: PointerEvent) {
+    if (!this.pointers.has(e.pointerId)) return;
+    this.pointers.set(e.pointerId, this.localPoint(e));
+    if (!this.pinch || this.pointers.size < 2) return;
+    const f = this.twoFingers();
+    // Zoom by the change in finger distance, and pan so the anchored map point stays under the midpoint.
+    this.zoom = clampZoom(this.pinch.zoom * (f.dist / Math.max(1, this.pinch.dist)));
+    this.panX = f.x - this.pinch.anchorX * this.zoom;
+    this.panY = f.y - this.pinch.anchorY * this.zoom;
     this.applyTransform();
     this.scheduleRender();
   }
@@ -200,6 +254,18 @@ export class Viewer {
   private onPointerDown(e: PointerEvent) {
     if (e.button !== 0) return;
     this.el.setPointerCapture(e.pointerId);
+    this.pointers.set(e.pointerId, this.localPoint(e));
+    if (this.pointers.size === 1) this.pinched = false;
+    if (this.pointers.size >= 2) {
+      // A second finger turns the gesture into a pinch (the first finger's drag handler stands down).
+      if (this.pointers.size === 2) {
+        const f = this.twoFingers();
+        this.pinch = { dist: f.dist, anchorX: (f.x - this.panX) / this.zoom, anchorY: (f.y - this.panY) / this.zoom, zoom: this.zoom };
+        this.pinched = true;
+        this.el.classList.remove(css.dragging!);
+      }
+      return;
+    }
     const taken = this.handler.down?.(this.toMap(e), e) ?? false;
     const startX = e.clientX - this.panX;
     const startY = e.clientY - this.panY;
@@ -209,6 +275,7 @@ export class Viewer {
     if (!taken) this.el.classList.add(css.dragging!);
 
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId || this.pinched) return;
       if (Math.hypot(ev.clientX - downX, ev.clientY - downY) > 4) dragged = true;
       if (taken) {
         if (dragged) this.handler.drag?.(this.toMap(ev), ev);
@@ -219,12 +286,13 @@ export class Viewer {
       this.applyTransform();
     };
     const up = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       this.el.removeEventListener('pointermove', move);
       this.el.removeEventListener('pointerup', up);
       this.el.removeEventListener('pointercancel', up);
       this.el.classList.remove(css.dragging!);
       if (taken) this.handler.up?.(this.toMap(ev), ev);
-      else if (!dragged && ev.type === 'pointerup') this.handler.click?.(this.toMap(ev), ev);
+      else if (!dragged && !this.pinched && ev.type === 'pointerup') this.handler.click?.(this.toMap(ev), ev);
     };
     this.el.addEventListener('pointermove', move);
     this.el.addEventListener('pointerup', up);

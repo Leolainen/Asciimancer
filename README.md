@@ -108,7 +108,7 @@ The full feature spec is in [SPEC.md](SPEC.md).
 ### Phones
 - On screens up to 760 px wide everything stacks in one scrolling column. The **ASCII map**
   and **Map** sections fold away with a tap on their headings.
-- Drag to pan the map. There is no pinch-zoom yet; use **Fit** to see the whole map.
+- Drag with one finger to pan the map and pinch with two to zoom. **Fit** shows the whole map.
 - Tapping a room opens its panel below the map.
 
 ### AI prompt

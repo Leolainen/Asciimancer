@@ -147,6 +147,7 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
 - **Viewer:** `viewer.ts` handles pan/zoom/fit and pointer routing through `PointerHandler`.
   - A click is a press that moves less than 4 px.
   - `down()` returns true to take the drag (prop moves); otherwise the drag pans.
+  - A second finger turns the gesture into a pinch zoom around the fingers' midpoint. A gesture that became a pinch never clicks.
 
 ### Export (`src/export/`)
 - **No PDF library:** `pdf.ts` is a minimal hand-written PDF writer.
@@ -186,7 +187,7 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
 - Build ASCII fixtures inline as template strings. Keep them small and aligned. Remember **2 chars = 5 ft** horizontally by default, so room widths in chars must be even multiples to avoid snap warnings.
 - The prompt's `EXAMPLE_MAP` is tested to parse with zero warnings, with and without rulers. If you change the legend or the parser, that test protects the AI prompt.
 - Browser-only code (canvas, IndexedDB, dialogs, downloads) is covered by `scripts/e2e.mjs`.
-  - Its building blocks: `scripts/lib/browser.mjs` (a CDP driver with `eval`, `click`, `fill`, `clickAt`, `drag`, `key`, `setFiles` and `screenshot`) and `scripts/lib/server.mjs` (a throwaway Vite server).
+  - Its building blocks: `scripts/lib/browser.mjs` (a CDP driver with `eval`, `click`, `fill`, `clickAt`, `drag`, `touchDrag`, `pinch`, `key`, `setFiles` and `screenshot`) and `scripts/lib/server.mjs` (a throwaway Vite server).
   - Flows assert on the saved draft (`localStorage['dungeon-mapgen:draft']`), the DOM and downloaded files.
   - Each flow starts from a fresh app: storage is cleared and the page reloaded.
 

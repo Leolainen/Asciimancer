@@ -137,6 +137,33 @@ export async function launch({ width = 1440, height = 900, downloads } = {}) {
       await page.mouse('mouseReleased', to.x, to.y);
       await sleep(150);
     },
+    /** One-finger touch drag (a tap when `from` equals `to`). */
+    async touchDrag(from, to, steps = 8) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      const pt = (i) => [{ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps, id: 1 }];
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(0) });
+      if (from.x !== to.x || from.y !== to.y) {
+        for (let i = 1; i <= steps; i++) await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(i) });
+      }
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await sleep(300);
+    },
+    /** Two-finger pinch around `center`, finger distance going from `from` to `to` px (horizontal). */
+    async pinch(center, from, to, steps = 8) {
+      await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+      const pts = (d) => [
+        { x: center.x - d / 2, y: center.y, id: 1 },
+        { x: center.x + d / 2, y: center.y, id: 2 },
+      ];
+      await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pts(from) });
+      for (let i = 1; i <= steps; i++) {
+        await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pts(from + ((to - from) * i) / steps) });
+      }
+      await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await sleep(300);
+    },
     /** Clicks an element by CSS selector (DOM click, no coordinates). */
     async click(sel) {
       const ok = await page.eval(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return false; e.click(); return true; })()`);
