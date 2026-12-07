@@ -7,7 +7,9 @@ import { DEFAULT_RENDER, mapPixelSize, renderMap, themeById } from '../src/rende
 
 await loadMapFonts();
 const q = new URLSearchParams(location.search);
-const model = parseAscii(q.get('ascii') ?? sample);
+// `ascii`: map text; `asciiUrl`: fetch the map from a URL (scripts/shots.mjs serves files this way).
+const text = q.get('asciiUrl') ? await (await fetch(q.get('asciiUrl')!)).text() : (q.get('ascii') ?? sample);
+const model = parseAscii(text);
 const opts = {
   ...DEFAULT_RENDER,
   pxPerSquare: Number(q.get('px') ?? 40),

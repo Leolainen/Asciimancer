@@ -17,32 +17,45 @@ The sample dungeon `tests/fixtures/sample.txt` (also the app's default map) uses
 **every parser or renderer change must keep it parsing and rendering correctly.** Never commit the user's
 real campaign maps (they contain spoilers); test with them locally via `--ascii path`.
 
-## Commands
+## Commands: use scripts, not hand-work
 
-```sh
-npm run dev         # Vite dev server (the user often has one running on :5173; don't kill it)
-npm test            # vitest run, all tests must pass
-npm run typecheck   # tsc --noEmit (strict)
-npm run build       # typecheck + vite build to dist/
-npx tsx scripts/debug-parse.ts tests/fixtures/sample.txt   # dump the parsed model
-```
+Every repeatable task has a script. **Run the script; don't redo its job by hand** (no ad-hoc
+browser scripts, no manual dev-server juggling, no reading full tool output). Scripts print one
+line per step on success and details only on failure.
 
-- `/dev/render.html` (served by the dev server) renders the sample dungeon without the editor UI.
-- Its query parameters are `theme`, `mode`, `labels`, `notes`, `px`, `ascii`, `styles` (JSON), `sel`, `props` (JSON) and `selprop`.
-- Use it with headless Chromium for visual checks:
-  `chromium --headless=new --screenshot=out.png --window-size=1400,1800 'http://localhost:5173/dev/render.html?theme=parchment'`.
+| Task | Command | Output |
+|---|---|---|
+| Typecheck + tests + build | `npm run check` (`-- --no-build` to skip build) | `✓ typecheck / ✓ tests (N passed) / ✓ build` |
+| UI flows in a real browser | `npm run e2e` (`-- --only props,export`, `--keep`) | `✓ flow 3.7s` per flow; failures give reason + screenshot path |
+| Visual check of rendering | `npm run shots` (`-- --themes ink --modes gm --px 30 --ascii f.txt --query 'styles=…'`) | `.artifacts/shots/contact.png` (all variants, one small image) + single PNGs |
+| Inspect an exported PDF | `npm run pdf:preview -- file.pdf` (`--pages 1-8 --dpi 24`) | page count, page sizes, image ppi, contact-sheet path |
+| Dump a parsed map | `npm run parse -- map.txt` | debug grid, rooms, features, warnings |
+| Room sizes × pages per paper | `npm run rooms [-- map.txt]` | table (defaults to the sample dungeon) |
+| Update the sample snapshot | `npm run test:update` | only after checking the diff is intended; say so in the commit |
+| Commit message check | automatic (`.githooks/commit-msg`, enabled by `npm install`) | rejects non-conventional messages with reasons |
 
-The parsed sample dungeon is snapshot-tested (`tests/__snapshots__/sample.debug.txt`).
-- If a change alters the snapshot, first check the change is intended.
-- Then update it with `npx vitest run -u` and say so in the commit.
+**Rules that save time and tokens:**
+- `e2e` and `shots` start their own Vite server on a free port and their own Chromium profile. Never kill the user's dev server (often on :5173), and you don't need one running.
+- Look at `contact.png` first. Open single shots or PDF pages only to inspect a specific detail.
+- New UI behaviour gets a flow in `scripts/e2e.mjs`, not a one-off script. Use the dev-only hook `window.__dmg`:
+  - `roomPoint(key)` and `propPoint(id)` give screen positions; `point(x, y)` maps squares to pixels.
+  - `state` and `model()` expose the app state and the parsed map.
+  - Never hard-code pixel positions: panels resize the viewport.
+- Scratch output goes to `.artifacts/` (git-ignored). Don't write into `/tmp` or the repo root.
+- Read files in targeted ranges (`grep -n`, then read that part). Don't read `tests/__snapshots__/sample.debug.txt` or `package-lock.json`; use `npm run parse` / `npm ls` instead.
+- Requirements: `chromium` (or `CHROME=/path`), Node ≥ 22. PDF previews also need poppler (`pdfinfo`, `pdftoppm`, `pdfimages`) and ImageMagick (`magick`).
+
+`/dev/render.html` (dev server only) renders a map without the editor UI. `shots` uses it.
+- Query parameters: `theme`, `mode`, `labels`, `notes`, `px`, `ascii`, `asciiUrl`, `styles` (JSON), `sel`, `props` (JSON) and `selprop`.
+- It sets `document.title = 'done'` when finished.
 
 ## Definition of done
 
-1. `npm run typecheck`, `npm test` and `npm run build` all pass.
-2. New logic has tests. Pure modules are tested in Vitest (node, no DOM).
-3. Visual changes are checked by **looking at a rendered screenshot** in every theme the change affects. "It compiles" is not enough for rendering work.
-4. UI flows you touched are exercised in a real (headless) browser where possible, e.g. via the Chrome DevTools Protocol.
-5. README "Behaviour to know" is updated when user-visible behaviour changes. SPEC.md is updated when a product decision changes.
+1. `npm run check` passes.
+2. New logic has unit tests. Pure modules are tested in Vitest (node, no DOM).
+3. UI changes pass `npm run e2e`, with a new or extended flow for new behaviour.
+4. Rendering changes are checked by looking at `npm run shots` output ("it compiles" is not enough). Export changes are checked with `npm run pdf:preview` on a real export (`npm run e2e -- --only export --keep` leaves the files in `.artifacts/e2e/downloads`).
+5. README "Behaviour to know" is updated when user-visible behaviour changes. SPEC.md is updated when a product decision changes. This file is updated when a workflow or script changes.
 
 ## Architecture
 
@@ -168,14 +181,17 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
 - Tests live in `tests/*.test.ts` (Vitest, node environment) and cover the parser, room styles, props, levels/stairs, PDF/layout and prompt.
 - Build ASCII fixtures inline as template strings. Keep them small and aligned. Remember **2 chars = 5 ft** horizontally by default, so room widths in chars must be even multiples to avoid snap warnings.
 - The prompt's `EXAMPLE_MAP` is tested to parse with zero warnings, with and without rulers. If you change the legend or the parser, that test protects the AI prompt.
-- Browser-only code (canvas, IndexedDB, dialogs) is verified with headless Chromium. Drive the page over CDP and assert on `localStorage['dungeon-mapgen:draft']` / the DOM. Use a scratch directory outside the repo for scripts and screenshots.
+- Browser-only code (canvas, IndexedDB, dialogs, downloads) is covered by `scripts/e2e.mjs`.
+  - Its building blocks: `scripts/lib/browser.mjs` (a CDP driver with `eval`, `click`, `fill`, `clickAt`, `drag`, `key`, `setFiles` and `screenshot`) and `scripts/lib/server.mjs` (a throwaway Vite server).
+  - Flows assert on the saved draft (`localStorage['dungeon-mapgen:draft']`), the DOM and downloaded files.
+  - Each flow starts from a fresh app: storage is cleared and the page reloaded.
 
 ## Git: commit rules
 
 - Follow **Conventional Commits** (https://www.conventionalcommits.org):
   `<type>(<optional scope>): <summary>`
   - **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`.
-  - **Scopes** follow the source folders: `parser`, `model`, `render`, `export`, `storage`, `app`, plus `docs` and `deps`.
+  - **Scopes** follow the source folders: `parser`, `model`, `render`, `export`, `storage`, `app`, `scripts`, plus `docs` and `deps`. The list is enforced by `scripts/commit-msg.mjs`; keep the two in sync.
   - **Summary:** imperative and lower-case, no trailing period, ≤ 72 chars. Examples:
     - `feat(export): add single-page poster PDF`
     - `fix(parser): keep doors that sit on a square corner`
@@ -187,7 +203,8 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
 
 ## Working with the user
 
-- The user works step by step. Propose the next step, wait for "go", then build it, verify it (tests + screenshots) and report what changed and how to try it.
+- The user works step by step. Propose the next step and wait for "go". Then build it, verify it (`check`, `e2e`, `shots`) and report what changed and how to try it.
+- The user wants repeatable work done by scripts, for speed and token cost. If you repeat a manual chore, turn it into a script (and a row in the table above).
 - The user prefers to be interviewed before larger features. Record decisions in SPEC.md.
 - Be honest in reports about anything that wasn't verified in a real browser.
 - Out of scope for v1 (see SPEC.md "Later"): auto props from keywords, VTT export, a hosted/phone app, visual map editing, a Swedish UI.

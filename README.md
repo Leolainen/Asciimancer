@@ -8,7 +8,12 @@ npm install
 npm run dev     # open the printed address
 npm test        # parser and model tests
 npm run build   # static build in dist/
+npm run check   # typecheck + tests + build, one line each
+npm run e2e     # UI flows in headless Chromium
+npm run shots   # screenshots of every style (GM/player) in .artifacts/shots
 ```
+
+Development workflow and conventions (for people and AI agents) are in [AGENTS.md](AGENTS.md).
 
 The full feature spec is in [SPEC.md](SPEC.md).
 

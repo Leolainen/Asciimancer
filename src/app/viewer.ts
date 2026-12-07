@@ -116,6 +116,14 @@ export class Viewer {
     this.renderNow();
   }
 
+  /** Map point (squares) → client pixels. Used by the dev test hook. */
+  toScreen(pt: MapPoint): { x: number; y: number } {
+    const rect = this.canvas.getBoundingClientRect();
+    const scale = BASE * this.zoom;
+    const margin = this.scene?.options.margin ?? 0;
+    return { x: rect.left + (pt.x + margin) * scale, y: rect.top + (pt.y + margin) * scale };
+  }
+
   private toMap(e: { clientX: number; clientY: number }): MapPoint {
     const rect = this.canvas.getBoundingClientRect();
     const scale = BASE * this.zoom;

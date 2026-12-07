@@ -8,7 +8,15 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "test:update": "vitest run -u",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check.mjs",
+    "e2e": "node scripts/e2e.mjs",
+    "shots": "node scripts/shots.mjs",
+    "pdf:preview": "node scripts/pdf-preview.mjs",
+    "parse": "tsx scripts/debug-parse.ts",
+    "rooms": "tsx scripts/rooms.ts",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

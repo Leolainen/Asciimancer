@@ -647,6 +647,34 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     }
   });
 
+  // Dev-only hook for scripts/e2e.mjs: lets tests find rooms by key instead of guessing pixels.
+  if (import.meta.env.DEV) {
+    (window as unknown as { __dmg: unknown }).__dmg = {
+      state,
+      model: () => model,
+      /** Client pixels of the room's square nearest its bounding-box centre. */
+      roomPoint: (key: string) => {
+        const room = model.rooms.find((r) => r.key === key);
+        if (!room) return null;
+        const b = room.bounds;
+        let best: { x: number; y: number; d: number } | null = null;
+        for (let y = b.y; y < b.y + b.h; y++)
+          for (let x = b.x; x < b.x + b.w; x++) {
+            if (model.cells[y * model.width + x] !== room.id) continue;
+            const d = (x + 0.5 - (b.x + b.w / 2)) ** 2 + (y + 0.5 - (b.y + b.h / 2)) ** 2;
+            if (!best || d < best.d) best = { x: x + 0.5, y: y + 0.5, d };
+          }
+        return best && viewer.toScreen(best);
+      },
+      point: (x: number, y: number) => viewer.toScreen({ x, y }),
+      /** Client pixels of a prop's centre. */
+      propPoint: (id: string) => {
+        const p = placed().find((q) => q.id === id);
+        return p ? viewer.toScreen({ x: p.x, y: p.y }) : null; // PlacedProp x/y is the centre
+      },
+    };
+  }
+
   showPalette();
   showLevels();
   reparse();
