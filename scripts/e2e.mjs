@@ -208,6 +208,72 @@ const flows = {
     await page.click('dialog [data-dialog-close]');
   },
 
+  async undo(page, a) {
+    const steps = () => page.eval('window.__dmg.history()');
+    const disabled = () => page.eval(`[document.querySelector('[data-undo]').disabled, document.querySelector('[data-redo]').disabled]`);
+    // CDP modifiers: 2 = Ctrl, 8 = Shift.
+    const undoKey = () => page.key('z', { code: 'KeyZ', vk: 90, modifiers: 2 });
+    const redoKey = () => page.key('z', { code: 'KeyZ', vk: 90, modifiers: 2 | 8 });
+    eq([await steps(), await disabled()], [{ undo: 0, redo: 0 }, [true, true]], 'fresh project: nothing to undo');
+
+    // View changes are not undo steps.
+    await page.click('[data-mode] [data-value="player"]');
+    await page.click('[data-mode] [data-value="gm"]');
+    eq(await steps(), { undo: 0, redo: 0 }, 'switching GM/player is not a step');
+
+    // Place a prop, undo, redo.
+    await page.click('[data-palette] button[aria-label="Barrel"]');
+    const c = await a.roomPoint('05');
+    await page.clickAt(c.x, c.y); // placing a prop puts the tool down
+    eq([(await a.draft()).levels[0].props.length, await disabled()], [1, [false, true]], 'placed a prop');
+    await page.key('Escape', { vk: 27 });
+    await undoKey();
+    eq((await a.draft()).levels[0].props.length, 0, 'Ctrl+Z removes the prop');
+    await redoKey();
+    eq((await a.draft()).levels[0].props.length, 1, 'Ctrl+Shift+Z puts it back');
+
+    // A drag is one step. The prop is not selected, so this also checks that the panel opening on
+    // selection doesn't move the map under the pointer mid-drag.
+    const d = await a.draft();
+    const prop = d.levels[0].props[0];
+    const from = await page.eval(`window.__dmg.propPoint(${JSON.stringify(prop.id)})`);
+    const square = (await a.point(1, 0)).x - (await a.point(0, 0)).x;
+    await page.drag(from, { x: from.x + 3 * square, y: from.y });
+    eq((await a.draft()).levels[0].props[0].x - prop.x, 3, 'dragged 3 squares');
+    await page.key('Escape', { vk: 27 });
+    await undoKey();
+    eq((await a.draft()).levels[0].props[0].x, prop.x, 'one undo puts the dragged prop back');
+
+    // Typing in the ASCII editor: a burst is one step, even across the editor's save debounce.
+    const before = (await a.draft()).levels[0].ascii;
+    await page.eval(`document.querySelector('[data-ascii]').focus(); document.querySelector('[data-ascii]').setSelectionRange(0, 0)`);
+    for (const ch of 'abc') {
+      await page.send('Input.insertText', { text: ch });
+      await sleep(400); // longer than the 250 ms save debounce, shorter than the 1 s merge window
+    }
+    await sleep(300);
+    eq((await a.draft()).levels[0].ascii, `abc${before}`, 'typed');
+    await undoKey(); // focus is in the editor: our undo, not the browser's
+    eq([(await a.draft()).levels[0].ascii, await page.eval(`document.querySelector('[data-ascii]').value === window.__dmg.state.levels[0].ascii`)], [before, true], 'one undo reverts the whole typing burst');
+
+    // The toolbar buttons (phones have no shortcuts).
+    await page.eval('document.activeElement.blur()');
+    await page.click('[data-redo]');
+    eq((await a.draft()).levels[0].ascii, `abc${before}`, 'redo button');
+    await page.click('[data-undo]');
+    eq((await a.draft()).levels[0].ascii, before, 'undo button');
+
+    // History survives a reload.
+    const kept = await steps();
+    await sleep(1300); // history is written to IndexedDB 1 s after a change
+    await page.reload();
+    await page.waitFor('window.__dmg && document.querySelector("canvas[data-map]")');
+    await sleep(300);
+    eq(await steps(), kept, 'history kept across a reload');
+    await page.click('[data-undo]');
+    eq((await a.draft()).levels[0].props.length, 0, 'undo after reload removes the prop');
+  },
+
   async mobile(page, a) {
     await page.resize(390, 844);
     try {

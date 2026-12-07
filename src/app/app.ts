@@ -22,9 +22,11 @@ import { openProjectsDialog } from './projectsDialog';
 import { openPromptDialog } from './promptDialog';
 import {
   download,
+  getHistory,
   getProject,
   newProjectId,
   projectToJson,
+  putHistory,
   putProject,
   slug,
   UNTITLED,
@@ -33,6 +35,7 @@ import {
 import inspectorCss from './inspector.module.css';
 import { renderPalette } from './palette';
 import { renderPropPanel } from './propPanel';
+import { History, type HistoryEntry } from '../model/history';
 import { Viewer, type MapPoint } from './viewer';
 
 export interface ViewState {
@@ -106,6 +109,10 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
           <span class="${css.tagline}">ASCII to dungeon map generator</span>
         </div>
         <input class="${css.projectName}" data-project-name aria-label="Project name" spellcheck="false" />
+        <div class="${css.history}" role="group" aria-label="Undo and redo">
+          <button class="${css.button}" data-undo aria-label="Undo" title="Undo (Ctrl+Z / ⌘Z)" disabled>↶</button>
+          <button class="${css.button}" data-redo aria-label="Redo" title="Redo (Ctrl+Shift+Z / ⌘⇧Z)" disabled>↷</button>
+        </div>
         <button class="${css.button}" data-projects>Projects</button>
         <label class="${css.field}">Style
           <select class="${css.select}" data-theme>
@@ -208,19 +215,60 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     playerLabels: state.playerLabels,
     levels: state.levels,
   });
+  // --- undo history: per project, saved in IndexedDB so it survives reloads
+  const undoButton = $<HTMLButtonElement>('[data-undo]');
+  const redoButton = $<HTMLButtonElement>('[data-redo]');
+  const dataJson = () => JSON.stringify(projectData());
+  let history = new History();
+  /** Project data as of the last save: the "before" of the next recorded change. */
+  let lastData = dataJson();
+  let historyTimer = 0;
+  const syncHistory = () => {
+    undoButton.disabled = !history.canUndo;
+    redoButton.disabled = !history.canRedo;
+  };
+  const saveHistory = () => {
+    window.clearTimeout(historyTimer);
+    return putHistory(state.projectId, history.toJSON()).catch(() => undefined);
+  };
+  const saveHistorySoon = () => {
+    window.clearTimeout(historyTimer);
+    historyTimer = window.setTimeout(saveHistory, 1000);
+  };
+  /** Loads a project's saved history, unless the user has already made changes since opening it. */
+  const loadHistory = (id: string) =>
+    void getHistory(id)
+      .then((h) => {
+        if (!h || id !== state.projectId || history.canUndo || history.canRedo) return;
+        history = new History(h);
+        syncHistory();
+      })
+      .catch(() => undefined);
+
   let dbTimer = 0;
   let dbWarned = false;
-  /** Writes the project to IndexedDB now. */
+  /** Writes the project (and its undo history) to IndexedDB now. */
   const flush = async () => {
     window.clearTimeout(dbTimer);
     try {
-      await putProject({ ...projectData(), id: state.projectId, updatedAt: Date.now() });
+      await Promise.all([putProject({ ...projectData(), id: state.projectId, updatedAt: Date.now() }), saveHistory()]);
     } catch (e) {
       if (!dbWarned) console.warn('Could not save the project to browser storage:', e);
       dbWarned = true;
     }
   };
-  const save = () => {
+  /**
+   * Saves the draft and schedules the IndexedDB write. If the project data changed since the last
+   * save, that's an undo step; `group` merges a burst of changes (typing, nudging) into one step.
+   */
+  const save = (group?: string) => {
+    const now = dataJson();
+    if (now !== lastData) {
+      history.record({ data: lastData, active: state.active }, group, Date.now());
+      lastData = now;
+      saveHistorySoon();
+      syncHistory();
+    }
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
     } catch {
@@ -302,7 +350,8 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
         if (Object.keys(style).length) lvl().roomStyles[room.key] = style;
         else delete lvl().roomStyles[room.key];
         draw();
-        save();
+        // Text edits (rebuild false) arrive per keystroke: one undo step per burst.
+        save(rebuild ? undefined : `room:${room.key}`);
         if (rebuild) showInspector();
       },
       onClose: () => select(null),
@@ -366,7 +415,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     if (!p || !at) return;
     putProp(p, at.x + dx, at.y + dy);
     viewer.setOverlay(overlay());
-    save();
+    save(`nudge:${p.id}`);
   };
 
   const draw = () => {
@@ -451,9 +500,60 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
       playerLabels: data.playerLabels,
       levels: data.levels.length ? data.levels : [newLevel(0)],
     });
+    // A different project: its own history, and loading it is not an undo step.
+    history = new History();
+    lastData = dataJson();
+    syncHistory();
+    loadHistory(id);
     switchLevel(0, true);
     syncControls();
   };
+
+  // --- undo / redo
+  /** Records typing that is still waiting for its debounce, so undo includes it. */
+  const commitTyping = () => {
+    if (!typingTimer) return;
+    window.clearTimeout(typingTimer);
+    typingTimer = 0;
+    reparse();
+    save(`ascii:${lvl().id}`);
+  };
+  /** Puts the project data back to a history entry, without recording a new step. */
+  const restore = (e: HistoryEntry) => {
+    const d = JSON.parse(e.data) as ProjectData;
+    lastData = e.data;
+    Object.assign(state, { projectName: d.name, themeId: d.themeId, playerLabels: d.playerLabels, levels: d.levels });
+    projectName.value = state.projectName;
+    const active = Math.min(Math.max(0, e.active), state.levels.length - 1);
+    if (active !== state.active) {
+      switchLevel(active, true);
+    } else {
+      if (editor.value !== lvl().ascii) {
+        const caret = editor.selectionStart;
+        editor.value = lvl().ascii;
+        editor.setSelectionRange(Math.min(caret, editor.value.length), Math.min(caret, editor.value.length));
+      }
+      if (state.selectedProp && !selectedPropData()) state.selectedProp = null;
+      showLevels();
+      showPalette();
+      reparse();
+      save();
+    }
+    syncHistory();
+    saveHistorySoon();
+  };
+  const undo = () => {
+    commitTyping();
+    const e = history.undo({ data: dataJson(), active: state.active });
+    if (e) restore(e);
+  };
+  const redo = () => {
+    commitTyping();
+    const e = history.redo({ data: dataJson(), active: state.active });
+    if (e) restore(e);
+  };
+  undoButton.addEventListener('click', undo);
+  redoButton.addEventListener('click', redo);
   const exportJson = () =>
     download(new Blob([projectToJson(projectData())], { type: 'application/json' }), `${slug(state.projectName)}.json`);
   const openProjects = () =>
@@ -479,7 +579,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   $<HTMLButtonElement>('[data-projects]').addEventListener('click', openProjects);
   projectName.addEventListener('input', () => {
     state.projectName = projectName.value.trim() || UNTITLED;
-    save();
+    save('name');
   });
   projectName.addEventListener('change', () => (projectName.value = state.projectName));
   projectName.addEventListener('keydown', (e) => e.key === 'Enter' && projectName.blur());
@@ -510,8 +610,9 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     lvl().ascii = editor.value;
     window.clearTimeout(typingTimer);
     typingTimer = window.setTimeout(() => {
+      typingTimer = 0;
       reparse();
-      save();
+      save(`ascii:${lvl().id}`);
     }, 250);
   });
   editor.addEventListener('keydown', (e) => {
@@ -635,6 +736,15 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     const t = e.target as HTMLElement;
     // Dialogs handle their own keys (Esc closes them).
     if (document.querySelector('dialog[open]')) return;
+    // Undo/redo everywhere, including the ASCII editor: one history, so the browser's own
+    // undo for text fields is replaced (it would disagree with ours).
+    const key = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (key === 'z' || key === 'y')) {
+      e.preventDefault();
+      if (key === 'y' || e.shiftKey) redo();
+      else undo();
+      return;
+    }
     if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t instanceof HTMLSelectElement) {
       if (e.key === 'Escape') t.blur();
       return;
@@ -687,6 +797,8 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
         return best && viewer.toScreen(best);
       },
       point: (x: number, y: number) => viewer.toScreen({ x, y }),
+      /** Undo/redo step counts. */
+      history: () => ({ undo: history.past.length, redo: history.future.length }),
       /** Client pixels of a prop's centre. */
       propPoint: (id: string) => {
         const p = placed().find((q) => q.id === id);
@@ -700,4 +812,5 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   reparse();
   showInspector();
   save();
+  loadHistory(state.projectId);
 }

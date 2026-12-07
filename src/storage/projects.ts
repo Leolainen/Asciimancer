@@ -2,6 +2,7 @@
  * Projects: saved in IndexedDB (autosave) and as `.json` files (export/import).
  */
 
+import type { HistoryData } from '../model/history';
 import { newLevel, newLevelId, type Level } from '../model/project';
 import { PROP_DEFS, type Prop } from '../model/props';
 import type { RoomStyles } from '../model/roomStyle';
@@ -32,23 +33,30 @@ export const UNTITLED = 'Untitled dungeon';
 
 const DB_NAME = 'dungeon-mapgen';
 const STORE = 'projects';
+/** Undo history per project (version 2), keyed by project id. Kept apart so autosave stays small. */
+const HISTORY_STORE = 'history';
 let dbPromise: Promise<IDBDatabase> | null = null;
 
 function db(): Promise<IDBDatabase> {
   dbPromise ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => req.result.createObjectStore(STORE, { keyPath: 'id' });
+    const req = indexedDB.open(DB_NAME, 2);
+    req.onupgradeneeded = () => {
+      // Runs for new databases and for version-1 ones (which only have the projects store).
+      const d = req.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+      if (!d.objectStoreNames.contains(HISTORY_STORE)) d.createObjectStore(HISTORY_STORE, { keyPath: 'id' });
+    };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
   });
   return dbPromise;
 }
 
-function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>, store = STORE): Promise<T> {
   return db().then(
     (d) =>
       new Promise<T>((resolve, reject) => {
-        const req = fn(d.transaction(STORE, mode).objectStore(STORE));
+        const req = fn(d.transaction(store, mode).objectStore(store));
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       }),
@@ -67,7 +75,22 @@ export const getProject = (id: string) =>
 
 export const putProject = (p: ProjectRecord) => run('readwrite', (s) => s.put(p)).then(() => undefined);
 
-export const deleteProject = (id: string) => run('readwrite', (s) => s.delete(id)).then(() => undefined);
+export const deleteProject = (id: string) =>
+  Promise.all([
+    run('readwrite', (s) => s.delete(id)),
+    run('readwrite', (s) => s.delete(id), HISTORY_STORE),
+  ]).then(() => undefined);
+
+/** The project's saved undo history, or null if it has none. */
+export const getHistory = (id: string) =>
+  run<(HistoryData & { id: string }) | undefined>(
+    'readonly',
+    (s) => s.get(id) as IDBRequest<(HistoryData & { id: string }) | undefined>,
+    HISTORY_STORE,
+  ).then((h) => h ?? null);
+
+export const putHistory = (id: string, h: HistoryData) =>
+  run('readwrite', (s) => s.put({ id, ...h }), HISTORY_STORE).then(() => undefined);
 
 // ------------------------------------------------------------------ files
 

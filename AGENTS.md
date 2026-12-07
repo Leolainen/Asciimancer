@@ -153,7 +153,14 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - `parseCached` memoizes models by ASCII text.
 - **Persistence:**
   - `save()` writes the localStorage draft immediately and IndexedDB after a 600 ms debounce.
-  - `flush()` forces the IndexedDB write. Call it before switching projects.
+  - `flush()` forces the IndexedDB write (project and undo history). Call it before switching projects.
+  - **Undo:** `save(group?)` compares the project data (`projectData()` as JSON) with the last save; if
+    it changed, the old state becomes an undo step (`model/history.ts`, pure). View state never
+    records. Pass a `group` for changes that arrive in bursts (`ascii:<levelId>`, `room:<key>`,
+    `nudge:<propId>`, `name`) so they merge into one step. `restore()` puts data back without recording.
+    History is stored per project in the IndexedDB `history` store (database version 2).
+  - Don't change the layout (open a panel) while a pointer drag is running: the viewer keeps the map
+    centre on resize, so the map would move under the pointer. Open panels on release instead.
   - Old draft formats are migrated on load; keep migrations when changing the state shape.
 - **Dialogs** use `openDialog()` in `dialog.ts`: a native `<dialog>` with a shared `dialog.module.css`. Global keyboard shortcuts are disabled while a dialog is open.
 - **Phone layout** (`@media (max-width: 760px)` in the `*.module.css` files): one scrolling column with no sideways scroll. The `[data-collapse]` buttons fold the ASCII and map sections (`data-collapsed` on the section); they are hidden on desktop. The desktop layout must not change; the e2e `mobile` flow guards the phone layout.

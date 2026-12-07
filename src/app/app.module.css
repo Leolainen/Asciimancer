@@ -7,7 +7,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  /* 12 px between items: everything fits on one row at 1440 px. */
+  gap: var(--space-2) calc(var(--space-2) + var(--space-1));
   padding: var(--space-2) var(--space-3);
   background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
@@ -134,7 +135,7 @@
   font: inherit;
   font-size: 14px;
   font-weight: 600;
-  width: 160px;
+  width: 140px;
   padding: var(--space-1) var(--space-2);
   border: 1px solid transparent;
   border-radius: var(--radius);
@@ -223,3 +224,17 @@
     height: 65svh;
   }
 }
+.history {
+  display: flex;
+  gap: 2px;
+}
+.history .button {
+  padding: var(--space-1) 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.button:disabled:hover { border-color: var(--color-border); }

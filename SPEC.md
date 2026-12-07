@@ -79,6 +79,8 @@ Decided in interview 2026-12-07.
 - **Asciimancer is a map generator, not a play aid.** No features for use during a session (fog of
   war, reveal mode, initiative, tokens). The user's group plays in person, so print output comes first.
 - Hosted on GitHub Pages, with a phone layout and pinch zoom: done.
+- Undo/redo: shortcuts and toolbar buttons; per-project history of 100 steps that survives reloads
+  (IndexedDB).
 - Agreed roadmap, in order, with designs and open questions: [PLAN.md](PLAN.md). Undo/redo, share by
   link, secret doors and traps, an **optional** GM key in the handout PDF (off by default), offline
   and installable, clickable warnings, example maps, Universal VTT export, props from keywords.

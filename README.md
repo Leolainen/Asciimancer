@@ -70,6 +70,16 @@ The full feature spec is in [SPEC.md](SPEC.md).
   Export a `.json` to back up or move a project.
 - Importing a `.json` always creates a new project; it never overwrites one.
 
+### Undo and redo
+- **Ctrl+Z** (⌘Z on a Mac) undoes, **Ctrl+Shift+Z** or **Ctrl+Y** (⌘⇧Z) redoes, or use the ↶ ↷
+  buttons next to the project name.
+- Everything that changes the project can be undone: the ASCII map, props, room styles, levels,
+  the style and the project name. Viewing choices (GM/player map, selection, zoom) are not steps.
+- A burst of typing, nudging a prop with the arrow keys, or editing a room's text is one step.
+  Pause for a second and the next change is a new step.
+- Up to 100 steps per project. The history is kept in this browser with the project, so it
+  survives a reload and switching projects. It is not part of exported `.json` files.
+
 ### Room battle maps
 - Tick **"Print a battle map of this room"** in the room panel for each encounter room. Marked
   rooms get a small red crossed-swords badge in the editor (never in exports).

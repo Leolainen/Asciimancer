@@ -45,7 +45,11 @@ scripts and the definition of done.
 ---
 
 ### 1. Undo / redo
-Status: todo
+Status: done
+
+**Decisions (user):** keyboard shortcuts **and** ↶ ↷ toolbar buttons (needed on phones). History
+**survives reloads**: stored per project in IndexedDB (not localStorage: size limit, and its
+writes block the page), up to 100 steps.
 
 **Why:** prop moves and deletes, room-style changes and "Reset room" can't be taken back.
 The ASCII editor only has the browser's own undo, which knows nothing about the rest.
@@ -69,7 +73,8 @@ Ctrl+Y) and whether toolbar buttons are wanted (suggest: yes, also needed on pho
 - The ASCII textarea: when undo changes `ascii`, set `editor.value` and keep the caret near
   where it was. Our Ctrl+Z handles the textarea too (`preventDefault` stops the browser's native
   undo), so there is only one undo stack and the two can't disagree.
-- History resets when switching projects. It is not saved.
+- History is per project and saved in IndexedDB (see Decisions), so it survives reloads and
+  project switches.
 - Toolbar: ↶ / ↷ icon buttons with `aria-label`s, disabled when there's nothing to undo or redo.
 
 **Scripts to add:** none; extend `scripts/e2e.mjs` with an `undo` flow.
