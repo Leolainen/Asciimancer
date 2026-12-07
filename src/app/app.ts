@@ -588,7 +588,13 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
       const hit = hitProp(placed(), pt.x, pt.y);
       if (!hit) return false;
       const prop = lvl().props.find((p) => p.id === hit.id)!;
-      if (state.selectedProp !== hit.id) selectProp(hit.id);
+      if (state.selectedProp !== hit.id) {
+        // Select now, but open the panel on release (up): opening it resizes the map, which would
+        // move the map under the pointer in the middle of the drag.
+        state.selectedProp = hit.id;
+        state.selected = null;
+        viewer.setOverlay(overlay());
+      }
       dragging = { prop, dx: pt.x - hit.x, dy: pt.y - hit.y };
       return true;
     },
@@ -603,6 +609,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
       if (!dragging) return;
       dragging = null;
       showInspector();
+      draw();
       save();
     },
     click(pt) {
