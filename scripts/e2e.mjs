@@ -274,6 +274,57 @@ const flows = {
     eq((await a.draft()).levels[0].props.length, 0, 'undo after reload removes the prop');
   },
 
+  async collapse(page, a) {
+    const width = (sel) => page.eval(`Math.round(document.querySelector('${sel}').getBoundingClientRect().width)`);
+    const panel = '[data-ascii-panel]';
+    const map = 'canvas[data-map]';
+    const squarePx = async () => (await a.point(1, 0)).x - (await a.point(0, 0)).x;
+    const viewport = async () => page.eval(`Math.round(document.querySelector('${map}').parentElement.getBoundingClientRect().width)`);
+    const before = { panel: await width(panel), viewport: await viewport(), square: await squarePx() };
+    assert(before.panel > 280, `ASCII panel starts open (${before.panel} px)`);
+
+    await page.click('[data-ascii-hide]');
+    await sleep(300);
+    const folded = { panel: await width(panel), viewport: await viewport(), square: await squarePx() };
+    assert(folded.panel <= 40, `folded ASCII panel is a strip (${folded.panel} px)`);
+    assert(folded.viewport > before.viewport + 200, `map got the room (${before.viewport} → ${folded.viewport} px)`);
+    eq(Math.round(folded.square), Math.round(before.square), 'map zoom unchanged when folding');
+    eq(await page.eval('document.documentElement.scrollWidth'), 1440, 'no sideways scrolling');
+    eq((await a.draft()).asciiCollapsed, true, 'folded state saved');
+    eq(await a.draft().then((d) => d.levels[0].ascii.length > 0), true, 'map text kept');
+    eq(await page.eval(`document.querySelector('[data-ascii-badge]').hidden`), true, 'no warning badge for a clean map');
+
+    // A map with a problem: the strip shows a badge with the count.
+    await page.eval(`(() => { const e = document.querySelector('[data-ascii]'); e.value = '+--+\\n|  |\\n+--+\\n\\tx'; e.dispatchEvent(new Event('input')); })()`);
+    await sleep(500);
+    const n = await page.eval(`document.querySelectorAll('[data-warnings] li').length`);
+    assert(n > 0, 'the test map has a warning');
+    eq(await page.eval(`[document.querySelector('[data-ascii-badge]').hidden, document.querySelector('[data-ascii-badge]').textContent]`), [false, `⚠ ${n}`], 'warning badge on the strip');
+    await page.key('z', { code: 'KeyZ', vk: 90, modifiers: 2 });
+    eq(await width(panel) <= 40, true, 'undo leaves the panel folded');
+
+    // Survives a reload, then expands with the editor intact.
+    await page.reload();
+    await page.waitFor('window.__dmg && document.querySelector("canvas[data-map]")');
+    assert((await width(panel)) <= 40, 'still folded after a reload');
+    const reloaded = await squarePx(); // the reload fitted the map to the wider view
+    await page.click('[data-ascii-show]');
+    await sleep(300);
+    eq(await width(panel), before.panel, 'expanded to its old width');
+    eq(Math.round(await squarePx()), Math.round(reloaded), 'map zoom unchanged when expanding');
+    eq((await a.draft()).asciiCollapsed, false, 'expanded state saved');
+
+    // Phones keep their own fold buttons; the desktop strip and fold button are hidden there.
+    await page.resize(390, 844);
+    try {
+      await sleep(300);
+      eq(await page.eval(`[...document.querySelectorAll('[data-ascii-hide], [data-ascii-show]')].map(b => b.offsetWidth)`), [0, 0], 'no desktop fold controls on a phone');
+      eq(await page.eval(`document.querySelector('[data-collapse]').offsetWidth > 0`), true, 'phone fold button shown');
+    } finally {
+      await page.resize(1440, 900);
+    }
+  },
+
   async mobile(page, a) {
     await page.resize(390, 844);
     try {

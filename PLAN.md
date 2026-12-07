@@ -91,7 +91,7 @@ passes.
 ---
 
 ### 2. Collapse the ASCII panel on desktop
-Status: todo
+Status: done
 
 **Why (user request, 2026-12-07):** on desktop the ASCII map column takes a third of the width.
 When the user is working on the map itself (styling rooms, placing props), it should fold away

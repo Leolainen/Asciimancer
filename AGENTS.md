@@ -163,6 +163,11 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
     centre on resize, so the map would move under the pointer. Open panels on release instead.
   - Old draft formats are migrated on load; keep migrations when changing the state shape.
 - **Dialogs** use `openDialog()` in `dialog.ts`: a native `<dialog>` with a shared `dialog.module.css`. Global keyboard shortcuts are disabled while a dialog is open.
+- **Desktop ASCII fold:** `state.asciiCollapsed` (view state, saved in the draft, never an undo step) toggles
+  `.asciiCollapsed` on `<main>`, which narrows the first grid column to a 36 px strip (`[data-ascii-show]`,
+  with a warning badge). Its rules sit in `@media (min-width: 761px)`, so phones are unaffected. Folding must
+  not refit the map (user decision: one action must not change another part of the app); the e2e
+  `collapse` flow checks the zoom stays the same.
 - **Phone layout** (`@media (max-width: 760px)` in the `*.module.css` files): one scrolling column with no sideways scroll. The `[data-collapse]` buttons fold the ASCII and map sections (`data-collapsed` on the section); they are hidden on desktop. The desktop layout must not change; the e2e `mobile` flow guards the phone layout.
 - **Viewer:** `viewer.ts` handles pan/zoom/fit and pointer routing through `PointerHandler`.
   - A click is a press that moves less than 4 px.

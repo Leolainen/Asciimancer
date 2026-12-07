@@ -190,7 +190,6 @@
     display: flex;
     flex-direction: column;
   }
-  .desktopOnly { display: none; }
   .collapse {
     display: flex;
     align-items: center;
@@ -238,3 +237,77 @@
   cursor: default;
 }
 .button:disabled:hover { border-color: var(--color-border); }
+
+/* ASCII panel: heading row with a fold button; folded, the column becomes a strip (desktop only). */
+.headingRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.sideToggle {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  padding: 0 var(--space-2) 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.sideToggle:hover {
+  border-color: var(--color-border);
+  color: var(--color-ink);
+}
+.strip { display: none; }
+.stripArrow {
+  font-size: 16px;
+  line-height: 1;
+}
+.stripLabel {
+  writing-mode: vertical-rl;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+.stripBadge {
+  writing-mode: vertical-rl;
+  padding: var(--space-1) 2px;
+  border-radius: var(--radius);
+  background: var(--color-warn-bg);
+  color: var(--color-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+.stripBadge[hidden] { display: none; }
+
+@media (min-width: 761px) {
+  .main.asciiCollapsed { grid-template-columns: 36px 1fr; }
+  .main.asciiCollapsed.withInspector { grid-template-columns: 36px 1fr 300px; }
+  /* Folded: only the strip shows; the editor is hidden, not removed (text, caret and scroll stay). */
+  .asciiCollapsed > [data-ascii-panel] > :not(.strip) { display: none !important; }
+  .asciiCollapsed .strip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1;
+    padding: var(--space-2) 0;
+    font: inherit;
+    color: var(--color-muted);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .asciiCollapsed .strip:hover {
+    color: var(--color-ink);
+    border-color: var(--color-accent);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Phones fold the panel with their own button instead. */
+  .headingRow { display: none; }
+}

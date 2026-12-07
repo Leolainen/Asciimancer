@@ -54,6 +54,8 @@ export interface ViewState {
   selected: string | null;
   selectedProp: string | null;
   showPalette: boolean;
+  /** Desktop: the ASCII column folded to a thin strip (view state, not undoable). */
+  asciiCollapsed: boolean;
 }
 
 /** Temporary persistence of the current draft until projects/saving land (step 6). */
@@ -93,6 +95,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     selected: null,
     selectedProp: null,
     showPalette: true,
+    asciiCollapsed: false,
     ...saved,
   };
   state.active = Math.min(Math.max(0, state.active), state.levels.length - 1);
@@ -144,8 +147,16 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
       </header>
       <nav data-levels></nav>
       <main class="${css.main}">
-        <section class="${css.column}">
-          <h2 class="${css.heading} ${css.desktopOnly}">ASCII map</h2>
+        <section class="${css.column}" data-ascii-panel>
+          <div class="${css.headingRow}">
+            <h2 class="${css.heading}">ASCII map</h2>
+            <button class="${css.sideToggle}" data-ascii-hide aria-label="Hide ASCII map" title="Hide ASCII map">‹</button>
+          </div>
+          <button class="${css.strip}" data-ascii-show aria-label="Show ASCII map" title="Show ASCII map">
+            <span class="${css.stripArrow}" aria-hidden="true">›</span>
+            <span class="${css.stripLabel}">ASCII map</span>
+            <span class="${css.stripBadge}" data-ascii-badge hidden></span>
+          </button>
           <button class="${css.collapse}" data-collapse aria-expanded="true">ASCII map</button>
           <textarea class="${css.editor}" spellcheck="false" data-ascii></textarea>
           <div class="${css.status}" data-status></div>
@@ -177,6 +188,16 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   const palette = $<HTMLElement>('[data-palette]');
   const levelTabs = $<HTMLElement>('[data-levels]');
   const propsToggle = $<HTMLButtonElement>('[data-props-toggle]');
+  const asciiShow = $<HTMLButtonElement>('[data-ascii-show]');
+  const asciiBadge = $<HTMLElement>('[data-ascii-badge]');
+  // Desktop: fold the ASCII column to a strip and back. The viewer keeps the map's zoom on resize.
+  const setAsciiCollapsed = (collapsed: boolean) => {
+    state.asciiCollapsed = collapsed;
+    syncControls();
+    save();
+  };
+  $<HTMLButtonElement>('[data-ascii-hide]').addEventListener('click', () => setAsciiCollapsed(true));
+  asciiShow.addEventListener('click', () => setAsciiCollapsed(false));
   // Phone layout only (the buttons are hidden on desktop): fold the ASCII editor or the map away.
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-collapse]')) {
     b.addEventListener('click', () => {
@@ -301,6 +322,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     const open = selectedRoom() != null || selectedPropData() != null;
     inspector.hidden = !open;
     main.classList.toggle(css.withInspector!, open);
+    main.classList.toggle(css.asciiCollapsed!, state.asciiCollapsed);
     palette.hidden = !state.showPalette || state.panel !== 'map';
     propsToggle.setAttribute('aria-pressed', String(state.showPalette));
     propsToggle.classList.toggle(css.buttonActive!, state.showPalette);
@@ -449,6 +471,10 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     const all = [...model.warnings, ...stairWarnings(state.levels.map((l) => parseCached(l.ascii)), state.active + 1)];
     warnings.hidden = all.length === 0;
     warnings.innerHTML = all.map((w) => `<li>${esc(w)}</li>`).join('');
+    // The folded ASCII strip still shows that there are problems.
+    asciiBadge.hidden = all.length === 0;
+    asciiBadge.textContent = `⚠ ${all.length}`;
+    asciiShow.title = all.length ? `Show ASCII map\n${all.join('\n')}` : 'Show ASCII map';
     if (state.selected && !selectedRoom()) state.selected = null;
     showInspector();
     draw();

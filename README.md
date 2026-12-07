@@ -115,6 +115,13 @@ The full feature spec is in [SPEC.md](SPEC.md).
 - Every export can be the GM or the player version. The player version uses the current
   "Player labels" setting; GM exports include notes only if "Show notes" is on.
 
+### ASCII panel (desktop)
+- **‹** next to the "ASCII map" heading folds the editor to a thin strip at the left, so the map
+  gets the room. Click the strip to bring it back; the text and your place in it are kept.
+- While folded, a **⚠ count** on the strip shows if the map has warnings (hover it to read them).
+- The map keeps its zoom when the panel folds or opens; use **Fit** to fill the new space.
+- The app remembers whether the panel was folded.
+
 ### Phones
 - On screens up to 760 px wide everything stacks in one scrolling column. The **ASCII map**
   and **Map** sections fold away with a tap on their headings.
