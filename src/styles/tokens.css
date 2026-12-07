@@ -1,0 +1,31 @@
+:root {
+  --color-bg: #f6f3ec;
+  --color-surface: #fffdf8;
+  --color-ink: #2b2620;
+  --color-muted: #7a7064;
+  --color-border: #d9d1c3;
+  --color-accent: #8a3b12;
+  --color-warn-bg: #fff1d6;
+  --font-ui: system-ui, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', 'DejaVu Sans Mono', monospace;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 16px;
+  --space-4: 24px;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+}
+
+:root {
+  --color-on-accent: #ffffff;
+  --color-viewer-bg: #e4dfd5;
+}
+
+[hidden] { display: none !important; }

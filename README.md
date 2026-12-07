@@ -1,0 +1,65 @@
+# Dungeon Map Generator
+
+Browser app that turns an ASCII dungeon map into a styled D&D 5e battle map
+(hand-drawn ink, parchment/sepia or classic blue). Runs locally, no server.
+
+```sh
+npm install
+npm run dev     # open the printed address
+npm test        # parser and model tests
+npm run build   # static build in dist/
+```
+
+The full feature spec is in [SPEC.md](SPEC.md).
+
+## Behaviour to know
+
+### Rooms and styling
+- Room styles (floor, walls, indoor/outdoor, label overrides, player visibility) are stored
+  by the room's **number**, or its **name** if it has no number. They survive edits to the
+  ASCII as long as the room keeps that number/name. Renumbering a room drops its styling.
+
+### Levels and stairs
+- Each level has its own ASCII map, room styles and props. Levels are numbered by their
+  position in the tab bar (1, 2, 3…), and stairs use those numbers.
+- `>` leads down to the next level and `<` up to the previous one. `>3` / `<1` lead to a
+  specific level. The number is drawn next to the stairs on the map.
+- The warning list flags stairs that lead to a level that doesn't exist, and stairs whose
+  target level has no stairs leading back.
+- Selecting a room with stairs shows a "Down to level N →" button that jumps to that level.
+- **Deleting a level renumbers the levels after it.** Explicit targets like `>3` are not
+  updated automatically, so check the warnings afterwards.
+- Room styles and props belong to their level; room 5 on level 1 and room 5 on level 2 are
+  styled separately.
+
+### Props
+- **Props stay with their room.** Each prop is saved relative to the room it stands in, so it
+  moves along when that room moves in the ASCII. Dragging a prop into another room reattaches
+  it there. If its room disappears from the ASCII, the prop stops being drawn but stays saved.
+- **Hidden rooms hide their props.** On the player map, props inside a room marked
+  "Hide room (secret)" are not drawn.
+- **Layering:** rugs always lie under other props; props are drawn on top of walls.
+- **No undo yet.** Delete removes a prop immediately.
+
+### Saving
+- Projects are **saved automatically** in this browser (IndexedDB) as you work. **Projects**
+  lists them; open, delete, start a new one, or import/export `.json` files there.
+- Browser storage belongs to this browser and this address. Clearing site data deletes the
+  projects, and a different browser (or the built app opened from another address) won't see them.
+  Export a `.json` to back up or move a project.
+- Importing a `.json` always creates a new project; it never overwrites one.
+
+### Export
+- **Image (PNG)**: 70 px per square, for phone and laptop. One file per level.
+- **Battle map PDF**: 1 inch = 5 ft. Print at **100 % / actual size**, not "fit to page", and
+  check that a grid square measures 1 inch. Pages are named A1, B1… (column letter, row number).
+  - *Overlap 1 square*: trim the next page's margin and lay its edge on the dashed line.
+  - *Overlap none*: fewer pages; trim along the corner marks and butt the edges together.
+- **Handout PDF**: each level fitted to one page (A4, A3 or Letter) with a title.
+- Every export can be the GM or the player version. The player version uses the current
+  "Player labels" setting; GM exports include notes only if "Show notes" is on.
+
+### AI prompt
+- **AI prompt** gives you a prompt to paste into ChatGPT, Claude or another AI so it writes
+  ASCII maps this app can read. It's generated from the same legend the parser uses, and its
+  example map is checked by the tests, so it stays in sync with the app.

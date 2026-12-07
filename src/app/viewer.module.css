@@ -1,0 +1,19 @@
+.viewport {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  flex: 1;
+  background: var(--color-viewer-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  cursor: grab;
+  touch-action: none;
+}
+.dragging { cursor: grabbing; }
+.canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.18);
+}

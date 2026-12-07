@@ -1,0 +1,33 @@
+.palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+.group {
+  display: flex;
+  gap: 2px;
+}
+.item {
+  display: flex;
+  padding: 2px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+.item canvas { border-radius: 4px; }
+.item:hover { border-color: var(--color-border); }
+.active,
+.active:hover {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+.hint {
+  font-size: 12px;
+  color: var(--color-muted);
+}

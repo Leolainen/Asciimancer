@@ -1,0 +1,190 @@
+# AGENTS.md: working on Dungeon Map Generator
+
+Read this before changing anything. [SPEC.md](SPEC.md) holds the product decisions (agreed
+with the user in an interview). [README.md](README.md) holds user-facing behaviour.
+This file covers how the code is built and the rules for changing it.
+
+## What the app is
+
+A local, static, browser-only app: paste an ASCII dungeon map, get a styled D&D 5e battle map.
+- **Styling:** three drawing styles, with per-room styling.
+- **Editing:** props, multiple levels, and GM/player versions.
+- **Output:** PNG and print PDFs, with IndexedDB autosave and `.json` import/export.
+- **No backend.** UI text is in English, though the user's own maps use Swedish labels (å/ä/ö must work everywhere).
+
+The sample dungeon `tests/fixtures/sample.txt` (also the app's default map) uses the user's map format:
+1 char = 2.5 ft horizontally, 1 row = 5 ft vertically, with rulers. It is the main regression fixture:
+**every parser or renderer change must keep it parsing and rendering correctly.** Never commit the user's
+real campaign maps (they contain spoilers); test with them locally via `--ascii path`.
+
+## Commands
+
+```sh
+npm run dev         # Vite dev server (the user often has one running on :5173; don't kill it)
+npm test            # vitest run, all tests must pass
+npm run typecheck   # tsc --noEmit (strict)
+npm run build       # typecheck + vite build to dist/
+npx tsx scripts/debug-parse.ts tests/fixtures/sample.txt   # dump the parsed model
+```
+
+- `/dev/render.html` (served by the dev server) renders the sample dungeon without the editor UI.
+- Its query parameters are `theme`, `mode`, `labels`, `notes`, `px`, `ascii`, `styles` (JSON), `sel`, `props` (JSON) and `selprop`.
+- Use it with headless Chromium for visual checks:
+  `chromium --headless=new --screenshot=out.png --window-size=1400,1800 'http://localhost:5173/dev/render.html?theme=parchment'`.
+
+The parsed sample dungeon is snapshot-tested (`tests/__snapshots__/sample.debug.txt`).
+- If a change alters the snapshot, first check the change is intended.
+- Then update it with `npx vitest run -u` and say so in the commit.
+
+## Definition of done
+
+1. `npm run typecheck`, `npm test` and `npm run build` all pass.
+2. New logic has tests. Pure modules are tested in Vitest (node, no DOM).
+3. Visual changes are checked by **looking at a rendered screenshot** in every theme the change affects. "It compiles" is not enough for rendering work.
+4. UI flows you touched are exercised in a real (headless) browser where possible, e.g. via the Chrome DevTools Protocol.
+5. README "Behaviour to know" is updated when user-visible behaviour changes. SPEC.md is updated when a product decision changes.
+
+## Architecture
+
+```
+src/
+  parser/   ASCII → MapModel. Pure, no DOM.
+  model/    Pure domain logic: room styles/presets, props, levels/stairs, AI prompt.
+  render/   MapModel (+ styles, props) → Canvas 2D. Needs a canvas context but no app state.
+  export/   PDF writer + page layout (pure) and exporters (canvas → PNG/PDF).
+  storage/  IndexedDB projects, .json format, download helper.
+  app/      The editor UI: vanilla TS + CSS Modules. All state lives in app.ts.
+  styles/   tokens.css (CSS variables) is the only global CSS.
+```
+
+Dependency direction is one way: `parser ← model ← render ← export ← app`, and `storage` is
+used only by `app`. Never import `app/` from anything else. Never touch the DOM in
+`parser/`, `model/`, `export/layout.ts` or `export/pdf.ts`; they must stay testable in node.
+
+### Parser (`src/parser/`)
+- **Single source of truth:** `legend.ts`. It lists symbols, wall chars, the default scale (2.5 ft/col, 5 ft/row), `GRID_FT = 5` and `MAX_OPENING_FT`.
+  - The parser *and* the AI prompt (`model/prompt.ts`) read it, and they must never drift apart.
+  - Adding a symbol means updating the legend, the parser, the prompt example (if relevant), and the tests.
+- **Rulers:** `ruler.ts` reads them; when there are none the default scale applies.
+- **Half grid ("D-grid"):** each char is split into 2×2 cells.
+  - Walls are zero-thickness lines through char centres (`hBlock`/`vBlock`).
+  - Rooms are flood-filled regions, and regions touching the border are exterior.
+- **Openings** (space gaps in a wall line) are virtual walls.
+  - They are validated iteratively.
+  - Openings facing the exterior are dropped.
+- **Resampling to 5 ft squares** (`dColOf`/`dRowOf`): each square takes the D-cell under its centre, which effectively snaps walls to the grid (ties go right/down). Snapping produces warnings, never errors.
+  - A post-pass assigns every `D`/`:`/`)` to the edge containing its centre, so narrow symbols can't fall between samples.
+- **Wall runs:**
+  - An H-run is a wall if it has `+` or ≥2 `-`.
+  - A V-run is a wall if it has `|` or `+`.
+  - `D`/`:`/`)` at run ends are trimmed. This stops letters in labels (e.g. the `D` of `08 HOARD`, which sits on a wall corner) becoming doors.
+- **Text** (`text.ts`):
+  - A label is `NN NAME` in capitals and may wrap onto the next line (hyphen joins).
+  - Other text in a room becomes a GM note.
+- **Output:** `MapModel`.
+  - `cells`: a room id, `Cell.Outside` (-1) or `Cell.Solid` (-2).
+  - `vEdges`/`hEdges`: `Uint8Array` of `Edge` kinds: None 0, Opening 1, Wall 2, Drape 3, Window 4, Door 5. Higher wins when merging.
+  - Also `rooms`, `features`, `scale` and `warnings`.
+- **The ASCII is the truth.** Anything the user sets in the UI is an *override keyed to the ASCII*, never a change to the model itself.
+
+### Stable keys
+- **Rooms:** user data attaches to a room by `Room.key`: its number, else its name, else `room@x,y`. Duplicates get a `'` suffix. This survives edits to the ASCII.
+- **Room styles:** `RoomStyles = Record<roomKey, RoomStyle>`.
+- **Props:** stored relative to their room's `bounds` origin (`room: key`), or absolute when `room` is `null`.
+  - `toPlaced()` turns a stored prop into a map position, and `fromAbsolute()` does the reverse.
+  - A prop whose room is gone isn't drawn, but it is kept.
+- Keep this pattern for any new per-room data.
+
+### Rendering (`src/render/`)
+- **Units:** Canvas 2D in *square units* via `setTransform(px, 0, 0, px, ox, ox)` (`world()`). Text is drawn in pixels.
+- **`renderBase`** is the slow layer: paper, hatching, floors, grid, blocks, features, walls and edge symbols. The viewer caches it.
+- **`renderOverlay`** is the cheap layer: props, labels, room selection, selected prop and placement ghost.
+  - Interaction changes only redraw the overlay (`viewer.setOverlay`).
+  - Put new interactive visuals in the overlay.
+- **Randomness:** always seeded (`rng.ts`: `mulberry32`, `seedOf`), so the same input renders identically. Never use `Math.random()` in render code.
+- **Themes** (`themes.ts`): `ink`, `parchment`, `classic-blue`.
+  - Everything visual comes from the `Theme` object; don't hard-code colours in draw code.
+  - Prop palettes are per theme in `render/props.ts`.
+- **Player mode:**
+  - Hidden rooms become `Cell.Solid`, and their doors become walls (`hideRooms`).
+  - Props in hidden rooms are skipped.
+  - Notes are never shown.
+- **Fonts** are bundled with `@fontsource` and loaded before first render (`fonts.ts`).
+  - Parchment numbers use Cinzel, because IM Fell's old-style 1 looks like an I.
+- **Export** calls the same `renderMap`, so what you see is what you export.
+
+### App (`src/app/`)
+- **No UI framework:** vanilla TypeScript, rendered with template strings plus `innerHTML`, then wired with `querySelector` / `addEventListener`.
+  - Elements are found via `data-*` attributes (`data-export`, `data-levels`…), never via CSS class names.
+- **Escape all user text** inserted into HTML with the local `esc()` helper.
+- **State:** `app.ts` owns one `ViewState` object. Components are functions shaped like `renderX(el, props)` that receive data and callbacks. They don't hold app state.
+  - Examples: `renderInspector`, `renderPropPanel`, `renderLevelTabs`, `renderPalette`.
+  - The inspector edits a local copy and reports back through `onChange(style, rebuild)`. `rebuild` is false for text edits, so focus isn't lost.
+- **Per-level data** (ascii, roomStyles, props) lives in `state.levels[i]`. Use `lvl()` for the active level.
+  - `parseCached` memoizes models by ASCII text.
+- **Persistence:**
+  - `save()` writes the localStorage draft immediately and IndexedDB after a 600 ms debounce.
+  - `flush()` forces the IndexedDB write. Call it before switching projects.
+  - Old draft formats are migrated on load; keep migrations when changing the state shape.
+- **Dialogs** use `openDialog()` in `dialog.ts`: a native `<dialog>` with a shared `dialog.module.css`. Global keyboard shortcuts are disabled while a dialog is open.
+- **Viewer:** `viewer.ts` handles pan/zoom/fit and pointer routing through `PointerHandler`.
+  - A click is a press that moves less than 4 px.
+  - `down()` returns true to take the drag (prop moves); otherwise the drag pans.
+
+### Export (`src/export/`)
+- **No PDF library:** `pdf.ts` is a minimal hand-written PDF writer.
+  - It supports JPEG images (DCTDecode), lines, rects and Helvetica text in WinAnsi, so å/ä/ö work and other characters become `?`.
+  - Coordinates are in points with the origin at the top-left.
+- **Page layout:** `layout.ts` does page math.
+  - Battle map: 1 square = 72 pt (1 inch), tiled with an `overlap` option, and the orientation needing fewer pages wins.
+  - Handout: fitted to one page.
+- **Exporters:** `exporters.ts` renders at print resolution (100 px per inch for battle maps, ~200 dpi for handouts, 70 px per square for PNG).
+  - Canvases are capped at 60 MP / 16k px per side.
+
+## Coding conventions
+
+- **TypeScript:** strict, with `noUncheckedIndexedAccess` and no unused locals/params.
+  - Use `!` only where an index is known to be valid.
+  - Prefer `type`-only imports for types.
+- **Code style:**
+  - Small pure functions.
+  - Exported constants in SCREAMING_CASE for tunables.
+  - Doc comments (`/** … */`) on exported functions and on any non-obvious line, explaining *why*.
+  - Match the existing formatting: 2 spaces, single quotes, semicolons, trailing commas, ~120 columns.
+- **Styling** (user preference, strict):
+  - **No Tailwind, no shadcn, no CSS-in-JS.** Use plain **CSS Modules** (`*.module.css` next to the component) plus `src/styles/tokens.css` variables (`--color-*`, `--space-*`, `--radius`, `--font-*`).
+  - Add new colours and spacings as tokens rather than literals where they're reused.
+  - The `[hidden]` attribute is the way to show/hide elements (`display: none !important`).
+- **Dependencies:** avoid new runtime ones; the app is deliberately dependency-light (only fonts). Ask the user before adding any.
+- **UI copy:** short, plain English. Error messages say what happened and what to do.
+- **Determinism:** the same ASCII + styles + props must always give the same image.
+- **Accessibility:** buttons are `<button>`, icon buttons get `aria-label`, and toggles set `aria-pressed`.
+
+## Testing
+
+- Tests live in `tests/*.test.ts` (Vitest, node environment) and cover the parser, room styles, props, levels/stairs, PDF/layout and prompt.
+- Build ASCII fixtures inline as template strings. Keep them small and aligned. Remember **2 chars = 5 ft** horizontally by default, so room widths in chars must be even multiples to avoid snap warnings.
+- The prompt's `EXAMPLE_MAP` is tested to parse with zero warnings, with and without rulers. If you change the legend or the parser, that test protects the AI prompt.
+- Browser-only code (canvas, IndexedDB, dialogs) is verified with headless Chromium. Drive the page over CDP and assert on `localStorage['dungeon-mapgen:draft']` / the DOM. Use a scratch directory outside the repo for scripts and screenshots.
+
+## Git: commit rules
+
+- Follow **Conventional Commits** (https://www.conventionalcommits.org):
+  `<type>(<optional scope>): <summary>`
+  - **Types:** `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `style`, `build`, `chore`.
+  - **Scopes** follow the source folders: `parser`, `model`, `render`, `export`, `storage`, `app`, plus `docs` and `deps`.
+  - **Summary:** imperative and lower-case, no trailing period, ≤ 72 chars. Examples:
+    - `feat(export): add single-page poster PDF`
+    - `fix(parser): keep doors that sit on a square corner`
+    - `test(parser): update sample snapshot for snapped windows`
+  - **Body (optional):** explain *why*. Mention snapshot updates and any user-visible behaviour change.
+  - **Breaking changes** (e.g. the project `.json` format, the saved-state shape) get `!` after the type/scope plus a `BREAKING CHANGE:` footer, and must ship with a migration.
+- One logical change per commit, with tests in the same commit as the code they cover.
+- Only commit or push when the user asks. Never commit `node_modules/`, `dist/` or secrets.
+
+## Working with the user
+
+- The user works step by step. Propose the next step, wait for "go", then build it, verify it (tests + screenshots) and report what changed and how to try it.
+- The user prefers to be interviewed before larger features. Record decisions in SPEC.md.
+- Be honest in reports about anything that wasn't verified in a real browser.
+- Out of scope for v1 (see SPEC.md "Later"): auto props from keywords, VTT export, a hosted/phone app, visual map editing, a Swedish UI.
