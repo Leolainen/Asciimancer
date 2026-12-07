@@ -57,6 +57,15 @@ export function renderInspector(el: HTMLElement, p: InspectorProps) {
     }
 
     <section class="${css.section}">
+      <h3 class="${css.label}">Battle map</h3>
+      <label class="${css.check}">
+        <input type="checkbox" data-battle ${style.battleMap ? 'checked' : ''} />
+        Print a battle map of this room
+      </label>
+      <p class="${css.hint}">Marked rooms go into Export → Room battle maps, one page each at 1 inch = 5 ft.</p>
+    </section>
+
+    <section class="${css.section}">
       <h3 class="${css.label}">Presets</h3>
       <div class="${css.presets}">
         ${PRESETS.map(
@@ -179,5 +188,9 @@ export function renderInspector(el: HTMLElement, p: InspectorProps) {
     const v = (e.target as HTMLSelectElement).value as PlayerVisibility;
     commit({ ...current, player: v === 'default' ? undefined : v }, false);
   });
-  $('[data-reset]')!.addEventListener('click', () => commit({}, true));
+  $<HTMLInputElement>('[data-battle]')!.addEventListener('change', (e) =>
+    commit({ ...current, battleMap: (e.target as HTMLInputElement).checked || undefined }, false),
+  );
+  // Reset is about the room's look and labels; keep the battle-map mark.
+  $('[data-reset]')!.addEventListener('click', () => commit({ battleMap: current.battleMap }, true));
 }

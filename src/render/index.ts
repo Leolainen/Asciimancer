@@ -5,6 +5,7 @@ export {
   mapPixelSize,
   DEFAULT_RENDER,
   SELECTION_COLOR,
+  BATTLE_MARK_COLOR,
   type RenderOptions,
   type Overlay,
   type Ctx,

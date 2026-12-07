@@ -368,6 +368,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
           playerLabels: state.playerLabels,
           showNotes: state.showNotes,
           selectedRoom: selectedRoom()?.id ?? null,
+          markBattleRooms: true,
           level: state.active + 1,
         },
         styles: lvl().roomStyles,

@@ -4,11 +4,13 @@ import {
   exportHandout,
   exportPng,
   exportPoster,
+  exportRoomMaps,
   planBattleMap,
   type ExportLevel,
   type ExportSettings,
 } from '../export/exporters';
 import { fitPoster, MINI_SQUARE_PT, PAPERS, POSTER_SIZES, ptToMm, type PaperId, type PosterSize } from '../export/layout';
+import { planRoomMaps } from '../export/rooms';
 import { download, slug } from '../storage/projects';
 import { dialogCss as css, esc, openDialog } from './dialog';
 
@@ -20,7 +22,7 @@ export interface ExportDialogProps {
   levels: (which: 'current' | 'all') => ExportLevel[];
 }
 
-type Kind = 'png' | 'battle' | 'poster' | 'handout';
+type Kind = 'png' | 'rooms' | 'battle' | 'poster' | 'handout';
 
 const remembered: { kind: Kind; paper: PaperId; which: 'current' | 'all'; overlap: string; poster: PosterSize } = {
   kind: 'png',
@@ -62,7 +64,8 @@ export function openExportDialog(p: ExportDialogProps) {
     <fieldset class="${css.fieldset}" style="flex-direction: column">
       <legend class="${css.legend}">Format</legend>
       ${radio('kind', 'png', 'Image (PNG)', 'for phone and laptop')}
-      ${radio('kind', 'battle', 'Battle map PDF', '1 inch = 5 ft, split over pages for a home printer')}
+      ${radio('kind', 'rooms', 'Room battle maps PDF', 'marked encounter rooms, a page each at 1 inch = 5 ft')}
+      ${radio('kind', 'battle', 'Battle map PDF', 'the whole level at 1 inch = 5 ft, split over pages')}
       ${radio('kind', 'poster', 'Poster PDF', 'one large page for a print shop')}
       ${radio('kind', 'handout', 'Handout PDF', 'each level on one page')}
     </fieldset>
@@ -130,7 +133,8 @@ export function openExportDialog(p: ExportDialogProps) {
     Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap), poster: o.poster });
     paperField.hidden = o.kind === 'png' || o.kind === 'poster';
     posterField.hidden = o.kind !== 'poster';
-    overlapField.hidden = o.kind !== 'battle';
+    overlapField.hidden = o.kind !== 'battle' && o.kind !== 'rooms';
+    go.disabled = false;
     const levels = p.levels(o.which);
     if (o.kind === 'battle') {
       const bp = planBattleMap(levels, o.paper, o.overlap);
@@ -138,6 +142,29 @@ export function openExportDialog(p: ExportDialogProps) {
         `<strong>${bp.pages} page${bp.pages === 1 ? '' : 's'}</strong>: ` +
         bp.perLevel.map((l) => `${esc(l.name)} ${l.cols} × ${l.rows} ${l.landscape ? 'landscape' : 'portrait'}`).join(', ') +
         '. Print at 100 % (“actual size”), not “fit to page”.';
+    } else if (o.kind === 'rooms') {
+      const rooms = planRoomMaps(levels, o.paper, o.overlap, o.mode);
+      if (!rooms.length) {
+        go.disabled = true;
+        plan.innerHTML =
+          `<strong>No rooms are marked${o.which === 'current' && p.levelCount > 1 ? ' on this level' : ''}.</strong> ` +
+          'Click a room on the map and tick “Print a battle map of this room” in the room panel.';
+      } else {
+        const pages = rooms.reduce((n, r) => n + r.cols * r.rows, 0);
+        const multi = levels.length > 1;
+        plan.innerHTML =
+          `<strong>${rooms.length} room${rooms.length === 1 ? '' : 's'}, ${pages} page${pages === 1 ? '' : 's'}</strong>:<br />` +
+          rooms
+            .map((r) => {
+              const pg = r.cols * r.rows;
+              const size = `${r.squares.w - 2} × ${r.squares.h - 2} squares`;
+              const pagesText = pg === 1 ? '1 page' : `${pg} pages (${r.cols} × ${r.rows}), too big for one sheet`;
+              const hidden = r.hiddenForPlayers && o.mode === 'player' ? ' <em>(secret room: prints as solid rock on the player map)</em>' : '';
+              return `${multi ? `${esc(r.level)} · ` : ''}${esc(r.title)}: ${size}, ${pagesText}${hidden}`;
+            })
+            .join('<br />') +
+          '<br />Print at 100 % (“actual size”), not “fit to page”.';
+      }
     } else if (o.kind === 'poster') {
       plan.innerHTML =
         levels.map((l) => posterPlan(l, o.poster)).join('<br />') +
@@ -171,6 +198,10 @@ export function openExportDialog(p: ExportDialogProps) {
         const blob = await exportBattleMap(levels, settings, o.paper, o.overlap, progress);
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';
         download(blob, `${base}${lv}-battlemap-${suffix}.pdf`);
+      } else if (o.kind === 'rooms') {
+        const blob = await exportRoomMaps(levels, settings, o.paper, o.overlap, progress);
+        const lv = levels.length === 1 && p.levelCount > 1 ? `-${slug(levels[0]!.name)}` : '';
+        download(blob, `${base}${lv}-rooms-${suffix}.pdf`);
       } else if (o.kind === 'poster') {
         const blob = await exportPoster(levels, settings, o.poster, progress);
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';

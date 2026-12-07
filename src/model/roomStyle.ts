@@ -26,6 +26,8 @@ export interface RoomStyle {
   /** GM notes override, one note per line. */
   notes?: string;
   player?: PlayerVisibility;
+  /** Include this room in the "Room battle maps" PDF (an encounter room). */
+  battleMap?: boolean;
 }
 
 export type RoomStyles = Record<string, RoomStyle>;

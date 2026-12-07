@@ -2,10 +2,11 @@
 
 import { toPlaced, type Prop } from '../model/props';
 import type { RoomStyles } from '../model/roomStyle';
-import type { MapModel } from '../parser';
-import { DEFAULT_RENDER, mapPixelSize, renderMap, type RenderOptions, type Theme } from '../render';
+import { Cell, type MapModel } from '../parser';
+import { DEFAULT_RENDER, mapPixelSize, renderMap, solidOwners, type RenderOptions, type Theme } from '../render';
 import { colName, fitHandout, fitPoster, PAGE_MARGIN, type PosterSize, SQUARE_PT, tileBattleMap, type PaperId } from './layout';
 import { PdfDoc, type PdfPage } from './pdf';
+import { battleRooms, roomCrop, roomTitle, type Crop } from './rooms';
 
 export interface ExportLevel {
   /** 1-based level number. */
@@ -108,7 +109,80 @@ function cropMarks(p: PdfPage, x: number, y: number, w: number, h: number) {
     }
 }
 
-/** Battle map: 1 square = 1 inch, tiled over pages with one square of overlap. */
+/**
+ * Adds 1 inch = 5 ft pages for an area of a rendered map, tiled when it doesn't fit one page.
+ * `crop` is in squares of `canvas` (rendered at `px` per square).
+ */
+async function addTiledPages(
+  doc: PdfDoc,
+  canvas: HTMLCanvasElement,
+  px: number,
+  crop: Crop,
+  paper: PaperId,
+  overlap: number,
+  head: string,
+  progress: (text: string) => void,
+) {
+  const t = tileBattleMap({ w: crop.sw, h: crop.sh }, paper, overlap);
+  for (const tile of t.tiles) {
+    if (t.tiles.length > 1) progress(`${head}: page ${tile.name} of ${t.tiles.length}…`);
+    await breathe();
+    const c = document.createElement('canvas');
+    c.width = Math.round(tile.sw * px);
+    c.height = Math.round(tile.sh * px);
+    c.getContext('2d')!.drawImage(
+      canvas,
+      Math.round((crop.sx + tile.sx) * px),
+      Math.round((crop.sy + tile.sy) * px),
+      c.width,
+      c.height,
+      0,
+      0,
+      c.width,
+      c.height,
+    );
+    const img = doc.addImage(await jpeg(c));
+    const p = doc.addPage(t.pageW, t.pageH);
+    const x = PAGE_MARGIN;
+    const y = PAGE_MARGIN;
+    const w = tile.sw * SQUARE_PT;
+    const h = tile.sh * SQUARE_PT;
+    p.image(img, x, y, w, h);
+    cropMarks(p, x, y, w, h);
+    // Where the next page's edge goes.
+    if (tile.right && overlap > 0) {
+      const ox = x + (tile.sw - overlap) * SQUARE_PT;
+      p.line(ox, y - 14, ox, y + h + 14, { width: 0.6, gray: 0.35, dash: [4, 3] });
+    }
+    if (tile.below && overlap > 0) {
+      const oy = y + (tile.sh - overlap) * SQUARE_PT;
+      p.line(x - 14, oy, x + w + 14, oy, { width: 0.6, gray: 0.35, dash: [4, 3] });
+    }
+    p.text(x, y - 16, head, { size: 8, gray: 0.25 });
+    if (t.tiles.length > 1) {
+      p.text(t.pageW - PAGE_MARGIN, y - 16, `Page ${tile.name}  (${t.cols} × ${t.rows})`, { size: 9, bold: true, align: 'right' });
+    }
+    const next = [
+      tile.right ? `${colName(tile.col + 1)}${tile.row + 1} goes right` : '',
+      tile.below ? `${colName(tile.col)}${tile.row + 2} goes below` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    const fy = t.pageH - PAGE_MARGIN + 14;
+    p.text(x, fy, 'Print at 100 % / actual size: each square should measure 1 inch (2.54 cm).', { size: 7, gray: 0.35 });
+    if (next) {
+      const how =
+        overlap > 0
+          ? "Trim the next page's margin and lay its edge on the dashed line"
+          : 'Trim the margins along the corner marks and butt the pages edge to edge';
+      p.text(x, fy + 9, `${how} (${next}).`, { size: 7, gray: 0.35 });
+    }
+  }
+}
+
+const BATTLE_DPI = 100;
+
+/** Battle map: 1 square = 1 inch, the whole level tiled over pages. */
 export async function exportBattleMap(
   levels: ExportLevel[],
   s: ExportSettings,
@@ -117,53 +191,77 @@ export async function exportBattleMap(
   progress: (text: string) => void,
 ): Promise<Blob> {
   const doc = new PdfDoc();
-  const DPI = 100;
   for (const l of levels) {
     progress(`Rendering ${l.name}…`);
     await breathe();
-    const { canvas, px, squares } = renderLevel(l, s, DPI, 1);
-    const t = tileBattleMap(squares, paper, overlap);
-    for (const tile of t.tiles) {
-      progress(`${l.name}: page ${tile.name} of ${t.tiles.length}…`);
+    const { canvas, px, squares } = renderLevel(l, s, BATTLE_DPI, 1);
+    const head = `${s.projectName} – ${l.name} (${versionLabel(s)})`;
+    await addTiledPages(doc, canvas, px, { sx: 0, sy: 0, sw: squares.w, sh: squares.h }, paper, overlap, head, progress);
+  }
+  return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
+}
+
+/** Fades everything in the crop except the room (its squares, # areas and walls). */
+function fadeAroundRoom(canvas: HTMLCanvasElement, l: ExportLevel, roomId: number, px: number, margin: number, theme: Theme) {
+  const m = l.model;
+  const owners = solidOwners(m);
+  const room = new Path2D();
+  for (let y = 0; y < m.height; y++)
+    for (let x = 0; x < m.width; x++) {
+      const i = y * m.width + x;
+      if (m.cells[i] === roomId || (m.cells[i] === Cell.Solid && owners[i] === roomId)) room.rect(x, y, 1, 1);
+    }
+  const mask = document.createElement('canvas');
+  mask.width = canvas.width;
+  mask.height = canvas.height;
+  const ctx = mask.getContext('2d')!;
+  ctx.fillStyle = theme.paper;
+  ctx.globalAlpha = 0.82;
+  ctx.fillRect(0, 0, mask.width, mask.height);
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.setTransform(px, 0, 0, px, margin * px, margin * px);
+  ctx.fill(room);
+  // Keep the room's own walls, doors and windows crisp.
+  ctx.lineWidth = 0.45;
+  ctx.lineJoin = 'round';
+  ctx.stroke(room);
+  const out = document.createElement('canvas');
+  out.width = canvas.width;
+  out.height = canvas.height;
+  const o = out.getContext('2d')!;
+  o.drawImage(canvas, 0, 0);
+  o.drawImage(mask, 0, 0);
+  return out;
+}
+
+/** Room battle maps: one page (or a few, if it's big) per room marked for a battle map. */
+export async function exportRoomMaps(
+  levels: ExportLevel[],
+  s: ExportSettings,
+  paper: PaperId,
+  overlap: number,
+  progress: (text: string) => void,
+): Promise<Blob> {
+  const doc = new PdfDoc();
+  const margin = 1;
+  for (const l of levels) {
+    const rooms = battleRooms(l.model, l.styles);
+    if (!rooms.length) continue;
+    progress(`Rendering ${l.name}…`);
+    await breathe();
+    const { canvas, px } = renderLevel(l, s, BATTLE_DPI, margin);
+    for (const room of rooms) {
+      const title = roomTitle(room, l.styles, s.mode);
+      progress(`${title}…`);
       await breathe();
-      const c = document.createElement('canvas');
-      c.width = Math.round(tile.sw * px);
-      c.height = Math.round(tile.sh * px);
-      c.getContext('2d')!.drawImage(canvas, tile.sx * px, tile.sy * px, c.width, c.height, 0, 0, c.width, c.height);
-      const img = doc.addImage(await jpeg(c));
-      const p = doc.addPage(t.pageW, t.pageH);
-      const x = PAGE_MARGIN;
-      const y = PAGE_MARGIN;
-      const w = tile.sw * SQUARE_PT;
-      const h = tile.sh * SQUARE_PT;
-      p.image(img, x, y, w, h);
-      cropMarks(p, x, y, w, h);
-      // Where the next page's edge goes.
-      if (tile.right && overlap > 0) {
-        const ox = x + (tile.sw - overlap) * SQUARE_PT;
-        p.line(ox, y - 14, ox, y + h + 14, { width: 0.6, gray: 0.35, dash: [4, 3] });
-      }
-      if (tile.below && overlap > 0) {
-        const oy = y + (tile.sh - overlap) * SQUARE_PT;
-        p.line(x - 14, oy, x + w + 14, oy, { width: 0.6, gray: 0.35, dash: [4, 3] });
-      }
-      const head = `${s.projectName} – ${l.name} (${versionLabel(s)})`;
-      p.text(x, y - 16, head, { size: 8, gray: 0.25 });
-      p.text(t.pageW - PAGE_MARGIN, y - 16, `Page ${tile.name}  (${t.cols} × ${t.rows})`, { size: 9, bold: true, align: 'right' });
-      const next = [tile.right ? `${colName(tile.col + 1)}${tile.row + 1} goes right` : '', tile.below ? `${colName(tile.col)}${tile.row + 2} goes below` : '']
-        .filter(Boolean)
-        .join(' · ');
-      const fy = t.pageH - PAGE_MARGIN + 14;
-      p.text(x, fy, 'Print at 100 % / actual size: each square should measure 1 inch (2.54 cm).', { size: 7, gray: 0.35 });
-      if (next) {
-        const how =
-          overlap > 0
-            ? "Trim the next page's margin and lay its edge on the dashed line"
-            : 'Trim the margins along the corner marks and butt the pages edge to edge';
-        p.text(x, fy + 9, `${how} (${next}).`, { size: 7, gray: 0.35 });
-      }
+      const faded = fadeAroundRoom(canvas, l, room.id, px, margin, s.theme);
+      const levelPart = levels.length > 1 ? ` – ${l.name}` : '';
+      const head = `${s.projectName}${levelPart} – ${title} (${versionLabel(s)})`;
+      await addTiledPages(doc, faded, px, roomCrop(l.model, room, margin), paper, overlap, head, progress);
     }
   }
+  if (doc.pages.length === 0) throw new Error('No rooms are marked for a battle map.');
   return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
 }
 

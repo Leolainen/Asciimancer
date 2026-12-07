@@ -33,7 +33,11 @@ export interface RenderOptions {
   level?: number;
   /** Highlighted room (editor only; leave unset for exports). */
   selectedRoom?: number | null;
+  /** Editor only: badge rooms marked for a battle map. */
+  markBattleRooms?: boolean;
 }
+
+export const BATTLE_MARK_COLOR = '#b3261e';
 
 export const DEFAULT_RENDER: RenderOptions = {
   pxPerSquare: 48,
@@ -176,6 +180,46 @@ export function renderBase(ctx: Ctx, model: MapModel, theme: Theme, o: RenderOpt
 }
 
 /** Props, labels and selection on top of a base image. */
+/** Crossed swords in a badge, in the room's top-right square. */
+function drawBattleMark(ctx: Ctx, m: MapModel, roomId: number, px: number) {
+  const b = m.rooms[roomId]!.bounds;
+  let cx = -1;
+  let cy = -1;
+  // Top-most row first, right-most square in it that belongs to the room.
+  for (let y = b.y; y < b.y + b.h && cx < 0; y++)
+    for (let x = b.x + b.w - 1; x >= b.x; x--)
+      if (m.cells[y * m.width + x] === roomId) {
+        cx = x + 0.5;
+        cy = y + 0.5;
+        break;
+      }
+  if (cx < 0) return;
+  const r = 0.34;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = Math.max(0.05, 1.5 / px);
+  ctx.strokeStyle = BATTLE_MARK_COLOR;
+  ctx.stroke();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(0.045, 1.6 / px);
+  const s = r * 0.6;
+  for (const dir of [1, -1]) {
+    // Blade from lower corner to upper opposite corner, with a crossguard near the hilt.
+    ctx.beginPath();
+    ctx.moveTo(cx - dir * s, cy + s);
+    ctx.lineTo(cx + dir * s, cy - s);
+    const gx = cx - dir * s * 0.45;
+    const gy = cy + s * 0.45;
+    ctx.moveTo(gx - s * 0.3, gy - dir * dir * s * 0.3);
+    ctx.lineTo(gx + s * 0.3, gy + s * 0.3);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function renderOverlay(
   ctx: Ctx,
   model: MapModel,
@@ -199,6 +243,11 @@ export function renderOverlay(
   for (const p of ordered) drawPlacedProp(ctx, p, theme, { px });
 
   drawLabels(ctx, m, theme, o, ox, resolved);
+
+  if (o.markBattleRooms) {
+    world();
+    for (const room of model.rooms) if (styles[room.key]?.battleMap) drawBattleMark(ctx, model, room.id, px);
+  }
 
   if (o.selectedRoom != null && o.selectedRoom >= 0 && o.selectedRoom < m.rooms.length) {
     world();

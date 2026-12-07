@@ -49,6 +49,18 @@ The full feature spec is in [SPEC.md](SPEC.md).
   Export a `.json` to back up or move a project.
 - Importing a `.json` always creates a new project; it never overwrites one.
 
+### Room battle maps
+- Tick **"Print a battle map of this room"** in the room panel for each encounter room. Marked
+  rooms get a small red crossed-swords badge in the editor (never in exports).
+- Export → **Room battle maps PDF** prints each marked room at 1 inch = 5 ft with one square of
+  context around it. Neighbouring rooms inside that border are faded so the room stands out.
+- A room bigger than one sheet is split over a few pages (same overlap/trim marks as the full
+  battle map) rather than shrunk, because miniatures need 1 inch squares. The dialog lists the
+  page count per room before you export. **A3 fits far more rooms on one page than A4.**
+- Player-map headers show only the room number, not its name. A room hidden from players
+  prints as solid rock on the player version (the dialog warns about this).
+- The mark is kept when you apply a preset or reset the room.
+
 ### Export
 - **Image (PNG)**: 70 px per square, for phone and laptop. One file per level.
 - **Battle map PDF**: 1 inch = 5 ft. Print at **100 % / actual size**, not "fit to page", and
