@@ -55,6 +55,12 @@ The full feature spec is in [SPEC.md](SPEC.md).
   check that a grid square measures 1 inch. Pages are named A1, B1… (column letter, row number).
   - *Overlap 1 square*: trim the next page's margin and lay its edge on the dashed line.
   - *Overlap none*: fewer pages; trim along the corner marks and butt the edges together.
+- **Poster PDF**: one large page per level, for a print shop (wide-format printer).
+  - *Actual size*: the page is exactly the map at 1 inch = 5 ft, no margin. This is the one for
+    playing with miniatures. Ask the shop to print at 100 % without scaling.
+  - *A0–A3*: the map is scaled down to fit the paper (never up past 1 inch per square). The
+    dialog shows the resulting square size and says whether miniatures fit (they need ~25 mm).
+  - Rendered at 150 dpi; very large maps get a lower resolution, which the dialog mentions.
 - **Handout PDF**: each level fitted to one page (A4, A3 or Letter) with a title.
 - Every export can be the GM or the player version. The player version uses the current
   "Player labels" setting; GM exports include notes only if "Show notes" is on.

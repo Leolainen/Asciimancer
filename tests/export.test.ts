@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitHandout, OVERLAP, PAGE_MARGIN, SQUARE_PT, tileBattleMap } from '../src/export/layout';
+import { fitHandout, fitPoster, MAX_PDF_SIDE, OVERLAP, PAGE_MARGIN, POSTER_MARGIN, ptToMm, SQUARE_PT, tileBattleMap } from '../src/export/layout';
 import { PdfDoc } from '../src/export/pdf';
 import { buildPrompt, EXAMPLE_MAP, withRulers } from '../src/model/prompt';
 import { LEGEND } from '../src/parser/legend';
@@ -98,5 +98,33 @@ describe('battle map without overlap', () => {
     const a1 = none.tiles.find((p) => p.name === 'A1')!;
     const b1 = none.tiles.find((p) => p.name === 'B1')!;
     expect(b1.sx).toBe(a1.sx + a1.sw);
+  });
+});
+
+describe('poster', () => {
+  const big = { w: 33, h: 50 };
+  it('makes an actual-size page exactly the size of the map', () => {
+    const p = fitPoster(big, 'actual');
+    expect(p).toMatchObject({ pageW: 33 * 72, pageH: 50 * 72, x: 0, y: 0, squarePt: 72, clamped: false });
+  });
+
+  it('scales a big map down to fit a paper size, inside the margin', () => {
+    const a3 = fitPoster(big, 'a3');
+    expect(ptToMm(a3.squarePt)).toBeCloseTo(8, 1); // (420 mm - 2 × 10 mm) / 50 squares
+    expect(a3.x).toBeGreaterThanOrEqual(POSTER_MARGIN - 0.01);
+    expect(a3.y + a3.h).toBeLessThanOrEqual(a3.pageH - POSTER_MARGIN + 0.01);
+    expect(fitPoster(big, 'a0').squarePt).toBeGreaterThan(a3.squarePt);
+  });
+
+  it('never prints squares bigger than 1 inch', () => {
+    const small = fitPoster({ w: 8, h: 6 }, 'a0');
+    expect(small.squarePt).toBe(72);
+    expect(small.landscape).toBe(true);
+  });
+
+  it('clamps actual size to the largest page a PDF allows', () => {
+    const huge = fitPoster({ w: 300, h: 100 }, 'actual');
+    expect(huge.clamped).toBe(true);
+    expect(huge.pageW).toBeLessThanOrEqual(MAX_PDF_SIDE);
   });
 });

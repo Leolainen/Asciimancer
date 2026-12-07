@@ -1,5 +1,14 @@
-import { exportBattleMap, exportHandout, exportPng, planBattleMap, type ExportLevel, type ExportSettings } from '../export/exporters';
-import { PAPERS, type PaperId } from '../export/layout';
+import {
+  effectiveDpi,
+  exportBattleMap,
+  exportHandout,
+  exportPng,
+  exportPoster,
+  planBattleMap,
+  type ExportLevel,
+  type ExportSettings,
+} from '../export/exporters';
+import { fitPoster, MINI_SQUARE_PT, PAPERS, POSTER_SIZES, ptToMm, type PaperId, type PosterSize } from '../export/layout';
 import { download, slug } from '../storage/projects';
 import { dialogCss as css, esc, openDialog } from './dialog';
 
@@ -11,14 +20,37 @@ export interface ExportDialogProps {
   levels: (which: 'current' | 'all') => ExportLevel[];
 }
 
-type Kind = 'png' | 'battle' | 'handout';
+type Kind = 'png' | 'battle' | 'poster' | 'handout';
 
-const remembered: { kind: Kind; paper: PaperId; which: 'current' | 'all'; overlap: string } = {
+const remembered: { kind: Kind; paper: PaperId; which: 'current' | 'all'; overlap: string; poster: PosterSize } = {
   kind: 'png',
   paper: 'a4',
   which: 'current',
   overlap: '1',
+  poster: 'actual',
 };
+
+const cm = (pt: number) => `${Math.round(ptToMm(pt) / 10)}`;
+
+/** One line per level: printed size, square size and whether miniatures fit. */
+function posterPlan(l: ExportLevel, size: PosterSize) {
+  const squares = { w: l.model.width + 2, h: l.model.height + 2 };
+  const lay = fitPoster(squares, size);
+  const sq = ptToMm(lay.squarePt);
+  const mapSize = `${cm(lay.w)} × ${cm(lay.h)} cm`;
+  const dpi = Math.round(effectiveDpi({ w: lay.w, h: lay.h }, 150));
+  const lowRes = dpi < 140 ? ` Resolution about ${dpi} dpi (the map is very large).` : '';
+  let verdict: string;
+  if (lay.squarePt >= MINI_SQUARE_PT - 0.01) verdict = '<strong>right for miniatures</strong> (1 inch squares)';
+  else if (sq >= 20) verdict = `squares of ${sq.toFixed(0)} mm: <strong>tight for miniatures</strong> (they need 25 mm)`;
+  else verdict = `squares of ${sq.toFixed(0)} mm: <strong>too small for miniatures</strong> (they need 25 mm); fine as a wall map or handout`;
+  const where =
+    size === 'actual'
+      ? `page ${mapSize}`
+      : `map ${mapSize} on ${POSTER_SIZES[size].name} ${lay.landscape ? 'landscape' : 'portrait'}`;
+  const clamp = lay.clamped ? ' Too big for one PDF page, so it was scaled down.' : '';
+  return `${esc(l.name)}: ${where}, ${verdict}.${clamp}${lowRes}`;
+}
 
 const radio = (name: string, value: string, label: string, hint = '') =>
   `<label class="${css.option}"><input type="radio" name="${name}" value="${value}" /> ${label}${hint ? ` <span class="${css.itemMeta}">${hint}</span>` : ''}</label>`;
@@ -30,7 +62,8 @@ export function openExportDialog(p: ExportDialogProps) {
     <fieldset class="${css.fieldset}" style="flex-direction: column">
       <legend class="${css.legend}">Format</legend>
       ${radio('kind', 'png', 'Image (PNG)', 'for phone and laptop')}
-      ${radio('kind', 'battle', 'Battle map PDF', '1 inch = 5 ft, split over several pages')}
+      ${radio('kind', 'battle', 'Battle map PDF', '1 inch = 5 ft, split over pages for a home printer')}
+      ${radio('kind', 'poster', 'Poster PDF', 'one large page for a print shop')}
       ${radio('kind', 'handout', 'Handout PDF', 'each level on one page')}
     </fieldset>
     <fieldset class="${css.fieldset}">
@@ -46,6 +79,11 @@ export function openExportDialog(p: ExportDialogProps) {
     <fieldset class="${css.fieldset}" data-paper-field>
       <legend class="${css.legend}">Paper</legend>
       ${(Object.keys(PAPERS) as PaperId[]).map((id) => radio('paper', id, PAPERS[id].name)).join('')}
+    </fieldset>
+    <fieldset class="${css.fieldset}" data-poster-field>
+      <legend class="${css.legend}">Poster size</legend>
+      ${radio('poster', 'actual', 'Actual size', '1 inch = 5 ft, page sized to the map')}
+      ${(Object.keys(POSTER_SIZES) as (keyof typeof POSTER_SIZES)[]).map((id) => radio('poster', id, POSTER_SIZES[id].name)).join('')}
     </fieldset>
     <fieldset class="${css.fieldset}" data-overlap-field>
       <legend class="${css.legend}">Overlap between pages</legend>
@@ -68,6 +106,8 @@ export function openExportDialog(p: ExportDialogProps) {
   check('which', p.levelCount > 1 ? remembered.which : 'current');
   check('paper', remembered.paper);
   check('overlap', remembered.overlap);
+  check('poster', remembered.poster);
+  const posterField = d.querySelector<HTMLElement>('[data-poster-field]')!;
   const overlapField = d.querySelector<HTMLElement>('[data-overlap-field]')!;
   const whichField = d.querySelector<HTMLElement>('[data-which-field]')!;
   const paperField = d.querySelector<HTMLElement>('[data-paper-field]')!;
@@ -82,12 +122,14 @@ export function openExportDialog(p: ExportDialogProps) {
     which: (value('which') ?? 'current') as 'current' | 'all',
     paper: value('paper') as PaperId,
     overlap: Number(value('overlap') ?? 1),
+    poster: (value('poster') ?? 'actual') as PosterSize,
   });
 
   const update = () => {
     const o = read();
-    Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap) });
-    paperField.hidden = o.kind === 'png';
+    Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap), poster: o.poster });
+    paperField.hidden = o.kind === 'png' || o.kind === 'poster';
+    posterField.hidden = o.kind !== 'poster';
     overlapField.hidden = o.kind !== 'battle';
     const levels = p.levels(o.which);
     if (o.kind === 'battle') {
@@ -96,6 +138,10 @@ export function openExportDialog(p: ExportDialogProps) {
         `<strong>${bp.pages} page${bp.pages === 1 ? '' : 's'}</strong>: ` +
         bp.perLevel.map((l) => `${esc(l.name)} ${l.cols} × ${l.rows} ${l.landscape ? 'landscape' : 'portrait'}`).join(', ') +
         '. Print at 100 % (“actual size”), not “fit to page”.';
+    } else if (o.kind === 'poster') {
+      plan.innerHTML =
+        levels.map((l) => posterPlan(l, o.poster)).join('<br />') +
+        '<br />Ask the print shop to print at 100 %, without scaling.';
     } else if (o.kind === 'handout') {
       plan.textContent = `${levels.length} page${levels.length === 1 ? '' : 's'}, one per level.`;
     } else {
@@ -125,6 +171,10 @@ export function openExportDialog(p: ExportDialogProps) {
         const blob = await exportBattleMap(levels, settings, o.paper, o.overlap, progress);
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';
         download(blob, `${base}${lv}-battlemap-${suffix}.pdf`);
+      } else if (o.kind === 'poster') {
+        const blob = await exportPoster(levels, settings, o.poster, progress);
+        const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';
+        download(blob, `${base}${lv}-poster-${o.poster}-${suffix}.pdf`);
       } else {
         const blob = await exportHandout(levels, settings, o.paper, progress);
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';

@@ -118,3 +118,68 @@ export function fitHandout(image: { w: number; h: number }, paper: PaperId): Han
   const b = fit(true);
   return b.w > a.w ? b : a;
 }
+
+// ------------------------------------------------------------------ poster (one big page)
+
+const MM = 72 / 25.4;
+
+export type PosterSize = 'actual' | 'a0' | 'a1' | 'a2' | 'a3';
+
+export const POSTER_SIZES: Record<Exclude<PosterSize, 'actual'>, { name: string; w: number; h: number }> = {
+  a0: { name: 'A0', w: 841 * MM, h: 1189 * MM },
+  a1: { name: 'A1', w: 594 * MM, h: 841 * MM },
+  a2: { name: 'A2', w: 420 * MM, h: 594 * MM },
+  a3: { name: 'A3', w: 297 * MM, h: 420 * MM },
+};
+
+/** Standard miniatures stand on 1 inch (25 mm) bases; smaller squares don't fit them. */
+export const MINI_SQUARE_PT = SQUARE_PT;
+/** PDF pages can't be larger than 200 inches a side. */
+export const MAX_PDF_SIDE = 200 * 72;
+/** White border on fixed paper sizes (print shops usually can't print to the edge). */
+export const POSTER_MARGIN = 10 * MM;
+
+export interface PosterLayout {
+  pageW: number;
+  pageH: number;
+  landscape: boolean;
+  /** Where the map image goes. */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Printed size of one 5 ft square. */
+  squarePt: number;
+  /** Actual size was asked for but is larger than a PDF page can be, so it was scaled down. */
+  clamped: boolean;
+}
+
+/**
+ * One page for a print shop. `actual`: the page is exactly the map at 1 inch per square
+ * (no margin; the map has its own border). Paper sizes: the map is scaled to fit.
+ */
+export function fitPoster(squares: { w: number; h: number }, size: PosterSize): PosterLayout {
+  if (size === 'actual') {
+    const s = Math.min(SQUARE_PT, MAX_PDF_SIDE / Math.max(squares.w, squares.h));
+    const w = squares.w * s;
+    const h = squares.h * s;
+    return { pageW: w, pageH: h, landscape: w > h, x: 0, y: 0, w, h, squarePt: s, clamped: s < SQUARE_PT };
+  }
+  const p = POSTER_SIZES[size];
+  const fit = (landscape: boolean): PosterLayout => {
+    const pageW = landscape ? p.h : p.w;
+    const pageH = landscape ? p.w : p.h;
+    // Never larger than actual size: bigger squares don't suit miniatures either.
+    const s = Math.min(SQUARE_PT, (pageW - 2 * POSTER_MARGIN) / squares.w, (pageH - 2 * POSTER_MARGIN) / squares.h);
+    const w = squares.w * s;
+    const h = squares.h * s;
+    return { pageW, pageH, landscape, x: (pageW - w) / 2, y: (pageH - h) / 2, w, h, squarePt: s, clamped: false };
+  };
+  const a = fit(false);
+  const b = fit(true);
+  // Same scale either way (map fits at 1 inch): keep the orientation that matches the map.
+  if (Math.abs(a.squarePt - b.squarePt) < 1e-6) return squares.w > squares.h ? b : a;
+  return b.squarePt > a.squarePt ? b : a;
+}
+
+export const ptToMm = (pt: number) => pt / MM;

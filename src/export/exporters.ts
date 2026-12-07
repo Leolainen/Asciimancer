@@ -4,7 +4,7 @@ import { toPlaced, type Prop } from '../model/props';
 import type { RoomStyles } from '../model/roomStyle';
 import type { MapModel } from '../parser';
 import { DEFAULT_RENDER, mapPixelSize, renderMap, type RenderOptions, type Theme } from '../render';
-import { colName, fitHandout, PAGE_MARGIN, SQUARE_PT, tileBattleMap, type PaperId } from './layout';
+import { colName, fitHandout, fitPoster, PAGE_MARGIN, type PosterSize, SQUARE_PT, tileBattleMap, type PaperId } from './layout';
 import { PdfDoc, type PdfPage } from './pdf';
 
 export interface ExportLevel {
@@ -27,6 +27,13 @@ export interface ExportSettings {
 /** Largest canvas we ask for (browsers fail somewhere above ~16k px a side / ~250 MP). */
 const MAX_PIXELS = 60e6;
 const MAX_SIDE = 16000;
+
+/** Print resolution a render at `dpi` actually gets after the canvas size limits. */
+export function effectiveDpi(printedPt: { w: number; h: number }, dpi: number) {
+  const w = (printedPt.w / 72) * dpi;
+  const h = (printedPt.h / 72) * dpi;
+  return dpi * Math.min(1, Math.sqrt(MAX_PIXELS / (w * h)), MAX_SIDE / Math.max(w, h));
+}
 
 function renderLevel(l: ExportLevel, s: ExportSettings, pxPerSquare: number, margin: number) {
   const base = { pxPerSquare, margin };
@@ -185,6 +192,28 @@ export async function exportHandout(
       gray: 0.4,
       align: 'center',
     });
+  }
+  return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
+}
+
+/** Poster: each level on one page for a print shop, at actual size or fitted to a paper size. */
+export async function exportPoster(
+  levels: ExportLevel[],
+  s: ExportSettings,
+  size: PosterSize,
+  progress: (text: string) => void,
+): Promise<Blob> {
+  const doc = new PdfDoc();
+  for (const l of levels) {
+    progress(`Rendering ${l.name}…`);
+    await breathe();
+    const squares = { w: l.model.width + 2, h: l.model.height + 2 };
+    const layout = fitPoster(squares, size);
+    // 150 dpi at the printed size, what print shops ask for (capped by the canvas limit).
+    const px = Math.max(16, (layout.squarePt / 72) * 150);
+    const { canvas } = renderLevel(l, s, px, 1);
+    const img = doc.addImage(await jpeg(canvas));
+    doc.addPage(layout.pageW, layout.pageH).image(img, layout.x, layout.y, layout.w, layout.h);
   }
   return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
 }
