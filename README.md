@@ -70,6 +70,16 @@ The full feature spec is in [SPEC.md](SPEC.md).
   Export a `.json` to back up or move a project.
 - Importing a `.json` always creates a new project; it never overwrites one.
 
+### Share by link
+- **Projects → Copy share link** copies a link that holds the whole project: every level, room
+  style and prop. Send it to a co-GM or player.
+- Opening the link (in any browser) adds the project as a **new project** in that browser. It
+  never overwrites anything, and a note at the top says what was opened.
+- Nothing is uploaded anywhere: the project is packed into the link itself (after the `#`, which
+  browsers never send to a server). A typical map makes a link of about 1,000 characters.
+- Very large projects make long links that some chat apps cut off; the dialog warns you, and a
+  `.json` file works instead.
+
 ### Undo and redo
 - **Ctrl+Z** (⌘Z on a Mac) undoes, **Ctrl+Shift+Z** or **Ctrl+Y** (⌘⇧Z) redoes, or use the ↶ ↷
   buttons next to the project name.

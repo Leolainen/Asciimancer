@@ -142,7 +142,10 @@ a screenshot of both states (one image each) before calling it done.
 ---
 
 ### 3. Share by link
-Status: todo
+Status: done
+
+**Decisions (user):** share the **whole project** (all levels, styles and props). Opening a link
+always creates a **new** project; it never overwrites one.
 
 **Why:** the app is hosted on GitHub Pages now. A link is the easiest way to send a map to a
 co-GM, with nothing uploaded anywhere.

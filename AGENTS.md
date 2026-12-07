@@ -34,6 +34,7 @@ line per step on success and details only on failure.
 | Visual check of rendering | `npm run shots` (`-- --themes ink --modes gm --px 30 --ascii f.txt --query 'styles=…'`) | `.artifacts/shots/contact.png` (all variants, one small image) + single PNGs |
 | Inspect an exported PDF | `npm run pdf:preview -- file.pdf` (`--pages 1-8 --dpi 24`) | page count, page sizes, image ppi, contact-sheet path |
 | Dump a parsed map | `npm run parse -- map.txt` | debug grid, rooms, features, warnings |
+| Share-link length and round trip | `npm run link [-- project.json map.txt …]` | `✓ file: link N chars (json → compressed, %)`, ⚠ if long |
 | Room sizes × pages per paper | `npm run rooms [-- map.txt]` | table (defaults to the sample dungeon) |
 | Update the sample snapshot | `npm run test:update` | only after checking the diff is intended; say so in the commit |
 | Pick the checks a change needs, and run them | `npm run verify` (`-- --dry`, `--all`, `--base origin/master`) | the steps it chose and why, then each step's one-liners |
@@ -81,7 +82,7 @@ src/
   model/    Pure domain logic: room styles/presets, props, levels/stairs, AI prompt.
   render/   MapModel (+ styles, props) → Canvas 2D. Needs a canvas context but no app state.
   export/   PDF writer + page layout (pure) and exporters (canvas → PNG/PDF).
-  storage/  IndexedDB projects, .json format, download helper.
+  storage/  IndexedDB projects + undo history, .json format, share links (#p=…), download helper.
   app/      The editor UI: vanilla TS + CSS Modules. All state lives in app.ts.
   styles/   tokens.css (CSS variables) is the only global CSS.
 ```
@@ -163,6 +164,11 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
     centre on resize, so the map would move under the pointer. Open panels on release instead.
   - Old draft formats are migrated on load; keep migrations when changing the state shape.
 - **Dialogs** use `openDialog()` in `dialog.ts`: a native `<dialog>` with a shared `dialog.module.css`. Global keyboard shortcuts are disabled while a dialog is open.
+- **Share links** (`storage/shareLink.ts`, pure): `#p=` + base64url(deflate-raw(compact project .json)),
+  using the browser's `CompressionStream` (no dependency). It reuses `projectToJson`/`projectFromJson`, so
+  there is one project format. The app imports a share hash on load and on `hashchange` as a *new*
+  project, then clears the hash so a reload doesn't import again. Note: inside `mountApp`, `history` is
+  the undo history; use `window.history` for the browser's.
 - **Desktop ASCII fold:** `state.asciiCollapsed` (view state, saved in the draft, never an undo step) toggles
   `.asciiCollapsed` on `<main>`, which narrows the first grid column to a 36 px strip (`[data-ascii-show]`,
   with a warning badge). Its rules sit in `@media (min-width: 761px)`, so phones are unaffected. Folding must

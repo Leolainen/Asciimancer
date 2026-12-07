@@ -36,6 +36,7 @@ import inspectorCss from './inspector.module.css';
 import { renderPalette } from './palette';
 import { renderPropPanel } from './propPanel';
 import { History, type HistoryEntry } from '../model/history';
+import { decodeProject, encodeProject, isShareHash, shareUrl } from '../storage/shareLink';
 import { Viewer, type MapPoint } from './viewer';
 
 export interface ViewState {
@@ -145,6 +146,10 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
         <button class="${css.button}" data-ai-prompt title="A prompt that teaches an AI to write maps for this app">AI prompt</button>
         <button class="${css.primary}" data-export>Export</button>
       </header>
+      <div class="${css.notice}" data-notice role="status" hidden>
+        <span data-notice-text></span>
+        <button class="${css.noticeClose}" data-notice-close aria-label="Dismiss">×</button>
+      </div>
       <nav data-levels></nav>
       <main class="${css.main}">
         <section class="${css.column}" data-ascii-panel>
@@ -580,6 +585,36 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   };
   undoButton.addEventListener('click', undo);
   redoButton.addEventListener('click', redo);
+
+  // --- notices (a one-line bar under the toolbar)
+  const notice = $<HTMLElement>('[data-notice]');
+  let noticeTimer = 0;
+  const notify = (text: string, error = false) => {
+    $<HTMLElement>('[data-notice-text]').textContent = text;
+    notice.classList.toggle(css.noticeError!, error);
+    notice.hidden = false;
+    window.clearTimeout(noticeTimer);
+    if (!error) noticeTimer = window.setTimeout(() => (notice.hidden = true), 10_000);
+  };
+  $<HTMLButtonElement>('[data-notice-close]').addEventListener('click', () => (notice.hidden = true));
+
+  // --- share links: #p=… holds a whole project; opening one imports it as a new project
+  const openSharedLink = async () => {
+    if (!isShareHash(location.hash)) return;
+    const hash = location.hash;
+    // Drop the hash first, so a reload doesn't import the project a second time.
+    window.history.replaceState(null, '', location.pathname + location.search);
+    try {
+      const data = await decodeProject(hash);
+      await flush();
+      loadProject(data, newProjectId());
+      await flush();
+      notify(`Opened the shared project "${data.name}". It's saved in this browser as a new project.`);
+    } catch (e) {
+      notify(`Couldn't open the share link: ${e instanceof Error ? e.message : e}`, true);
+    }
+  };
+  window.addEventListener('hashchange', () => void openSharedLink());
   const exportJson = () =>
     download(new Blob([projectToJson(projectData())], { type: 'application/json' }), `${slug(state.projectName)}.json`);
   const openProjects = () =>
@@ -601,6 +636,7 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
         await flush();
       },
       onExportJson: exportJson,
+      shareLink: async () => shareUrl(location.href, await encodeProject(projectData())),
     });
   $<HTMLButtonElement>('[data-projects]').addEventListener('click', openProjects);
   projectName.addEventListener('input', () => {
@@ -839,4 +875,5 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
   showInspector();
   save();
   loadHistory(state.projectId);
+  void openSharedLink();
 }

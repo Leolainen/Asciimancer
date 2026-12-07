@@ -19,6 +19,7 @@
     "pdf:preview": "node scripts/pdf-preview.mjs",
     "parse": "tsx scripts/debug-parse.ts",
     "rooms": "tsx scripts/rooms.ts",
+    "link": "tsx scripts/link.ts",
     "plan": "node scripts/plan.mjs",
     "private:check": "node scripts/private-check.mjs --all",
     "prepare": "git config core.hooksPath .githooks || true"

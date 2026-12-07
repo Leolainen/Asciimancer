@@ -1,4 +1,5 @@
 import { deleteProject, listProjects, projectFromJson, type ProjectData, type ProjectSummary } from '../storage/projects';
+import { LONG_LINK_CHARS } from '../storage/shareLink';
 import { dialogCss as css, esc, openDialog } from './dialog';
 
 export interface ProjectsDialogProps {
@@ -9,6 +10,8 @@ export interface ProjectsDialogProps {
   onNew: () => void;
   onImport: (data: ProjectData) => void;
   onExportJson: () => void;
+  /** The share link for the current project. */
+  shareLink: () => Promise<string>;
 }
 
 const when = (t: number) =>
@@ -26,6 +29,12 @@ export async function openProjectsDialog(p: ProjectsDialogProps) {
       <button class="${css.button}" data-export>Export current as .json</button>
       <input type="file" accept=".json,application/json" data-file hidden />
     </div>
+    <div class="${css.row}">
+      <button class="${css.button}" data-share>Copy share link</button>
+      <span class="${css.status}" data-share-status></span>
+    </div>
+    <input class="${css.shareLink}" data-share-link readonly hidden aria-label="Share link" />
+    <p class="${css.status}" data-share-note hidden></p>
     <ul class="${css.list}" data-list><li class="${css.item}">Loading…</li></ul>
     <p class="${css.status}" data-status></p>`,
   );
@@ -84,6 +93,32 @@ export async function openProjectsDialog(p: ProjectsDialogProps) {
     p.onNew();
   });
   d.querySelector('[data-export]')!.addEventListener('click', p.onExportJson);
+  const shareStatus = d.querySelector<HTMLElement>('[data-share-status]')!;
+  const shareInput = d.querySelector<HTMLInputElement>('[data-share-link]')!;
+  const shareNote = d.querySelector<HTMLElement>('[data-share-note]')!;
+  d.querySelector('[data-share]')!.addEventListener('click', async () => {
+    try {
+      const url = await p.shareLink();
+      shareInput.value = url;
+      shareInput.hidden = false;
+      shareInput.select();
+      try {
+        await navigator.clipboard.writeText(url);
+        shareStatus.textContent = 'Link copied.';
+      } catch {
+        shareStatus.textContent = 'Copy the link below (Ctrl+C / ⌘C).';
+      }
+      shareNote.hidden = false;
+      shareNote.textContent =
+        'Anyone who opens the link gets their own copy of this project, saved in their browser. Nothing is uploaded: ' +
+        'the project is inside the link itself.' +
+        (url.length > LONG_LINK_CHARS
+          ? ` This link is long (${url.length} characters); some chat apps cut long links. If it doesn't open, send the .json file instead.`
+          : '');
+    } catch (e) {
+      fail(`Couldn't make a share link: ${e instanceof Error ? e.message : e}`);
+    }
+  });
   d.querySelector('[data-import]')!.addEventListener('click', () => file.click());
   file.addEventListener('change', async () => {
     const f = file.files?.[0];

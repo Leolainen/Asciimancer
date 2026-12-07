@@ -311,3 +311,29 @@
   /* Phones fold the panel with their own button instead. */
   .headingRow { display: none; }
 }
+
+/* One-line notice under the toolbar (e.g. "Opened the shared project"). */
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  font-size: 13px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  border-left: 4px solid var(--color-accent);
+}
+.notice > span { flex: 1; }
+.noticeError {
+  background: var(--color-warn-bg);
+  border-left-color: #a4221a;
+}
+.noticeClose {
+  border: 0;
+  background: none;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.noticeClose:hover { color: var(--color-ink); }

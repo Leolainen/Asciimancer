@@ -274,6 +274,58 @@ const flows = {
     eq((await a.draft()).levels[0].props.length, 0, 'undo after reload removes the prop');
   },
 
+  async share(page, a, url) {
+    // The sender: a named project with a prop.
+    await page.fill('[data-project-name]', 'Shared Abbey');
+    await page.click('[data-palette] button[aria-label="Barrel"]');
+    const c = await a.roomPoint('05');
+    await page.clickAt(c.x, c.y);
+    await sleep(900); // autosave
+    const sender = await a.draft();
+    await page.click('[data-projects]');
+    await page.click('dialog [data-share]');
+    await page.waitFor(`!document.querySelector('dialog [data-share-link]').hidden`);
+    const link = await page.eval(`document.querySelector('dialog [data-share-link]').value`);
+    assert(link.startsWith(`${url.replace(/\/$/, '')}/#p=`), `share link format: ${link.slice(0, 60)}…`);
+    assert(/copied|Copy the link/.test(await a.dialogText('[data-share-status]')), 'share status shown');
+    await page.click('dialog [data-dialog-close]');
+
+    const notice = () => page.eval(`(() => { const n = document.querySelector('[data-notice]'); return n.hidden ? null : n.textContent.trim(); })()`);
+    const projectCount = () =>
+      page.eval(`new Promise(r => { const q = indexedDB.open('dungeon-mapgen'); q.onsuccess = () => { const t = q.result.transaction('projects').objectStore('projects').count(); t.onsuccess = () => { r(t.result); q.result.close(); }; }; })`);
+    const checkImported = async (what) => {
+      await page.waitFor(`!document.querySelector('[data-notice]').hidden`, 10000);
+      assert((await notice()).startsWith('Opened the shared project "Shared Abbey"'), `${what}: notice: ${await notice()}`);
+      const d = await a.draft();
+      eq([d.projectName, d.levels.length, d.levels[0].props.length, d.levels[0].ascii === sender.levels[0].ascii], ['Shared Abbey', 1, 1, true], `${what}: imported project`);
+      assert(d.projectId !== sender.projectId, `${what}: imported as a new project`);
+      eq(await page.eval('location.hash'), '', `${what}: hash cleared`);
+    };
+
+    // 1. Pasted into the tab that is already open (only the hash changes: no reload).
+    await page.eval(`location.hash = ${JSON.stringify(link.slice(link.indexOf('#')))}`);
+    await checkImported('same tab');
+    eq(await projectCount(), 2, 'sender project kept, shared one added');
+    await page.reload();
+    await sleep(500);
+    eq(await projectCount(), 2, 'a reload does not import it again');
+
+    // 2. Opened in a fresh browser (no projects yet): a full page load.
+    await page.eval(`(async () => { localStorage.clear(); await new Promise(r => { const q = indexedDB.deleteDatabase('dungeon-mapgen'); q.onsuccess = q.onerror = q.onblocked = r; }); })()`);
+    await page.goto('about:blank', 100);
+    await page.goto(link, 1500);
+    await checkImported('fresh browser');
+
+    // 3. A damaged link explains itself and changes nothing.
+    const before = (await a.draft()).projectId;
+    await page.eval(`location.hash = '#p=AAAA'`);
+    await page.waitFor(`!document.querySelector('[data-notice]').hidden && /Couldn't open/.test(document.querySelector('[data-notice]').textContent)`, 5000);
+    assert(/damaged or incomplete/.test(await notice()), `damaged-link notice: ${await notice()}`);
+    eq((await a.draft()).projectId, before, 'a damaged link leaves the open project alone');
+    await page.click('[data-notice-close]');
+    eq(await notice(), null, 'notice dismissed');
+  },
+
   async collapse(page, a) {
     const width = (sel) => page.eval(`Math.round(document.querySelector('${sel}').getBoundingClientRect().width)`);
     const panel = '[data-ascii-panel]';

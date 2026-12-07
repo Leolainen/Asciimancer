@@ -82,6 +82,7 @@ Decided in interview 2026-12-07.
 - Undo/redo: shortcuts and toolbar buttons; per-project history of 100 steps that survives reloads
   (IndexedDB).
 - Desktop: the ASCII panel folds to a strip (remembered; the map keeps its zoom; no shortcut).
+- Share by link: the whole project in the URL hash; opening a link always creates a new project.
 - Agreed roadmap, in order, with designs and open questions: [PLAN.md](PLAN.md). Undo/redo, a collapsible
   ASCII panel on desktop, share by link, secret doors and traps, an **optional** GM key in the handout PDF (off by default), offline
   and installable, clickable warnings, example maps, Universal VTT export, props from keywords.
