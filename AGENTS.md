@@ -46,6 +46,8 @@ line per step on success and details only on failure.
 - Read files in targeted ranges (`grep -n`, then read that part). Don't read `tests/__snapshots__/sample.debug.txt` or `package-lock.json`; use `npm run parse` / `npm ls` instead.
 - Requirements: `chromium` (or `CHROME=/path`), Node ≥ 22. PDF previews also need poppler (`pdfinfo`, `pdftoppm`, `pdfimages`) and ImageMagick (`magick`).
 
+**Deploy:** every push to `master` builds and publishes the app to GitHub Pages (`.github/workflows/pages.yml`, runs `npm test` first). `vite.config.ts` sets `base: './'` so the build works from the `/<repo>/` subfolder; keep asset paths relative.
+
 `/dev/render.html` (dev server only) renders a map without the editor UI. `shots` uses it.
 - Query parameters: `theme`, `mode`, `labels`, `notes`, `px`, `ascii`, `asciiUrl`, `styles` (JSON), `sel`, `props` (JSON) and `selprop`.
 - It sets `document.title = 'done'` when finished.
