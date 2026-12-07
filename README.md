@@ -1,5 +1,7 @@
 # Asciimancer
 
+**[▶ Try it in your browser](https://leolainen.github.io/Asciimancer/)**
+
 **ASCII to dungeon map generator.** Sketch it in text, play it on a real map.
 
 Scribble your dungeon with `+`, `-`, `|` and a few letters, and Asciimancer conjures it into a
