@@ -93,3 +93,8 @@ The full feature spec is in [SPEC.md](SPEC.md).
 - **AI prompt** gives you a prompt to paste into ChatGPT, Claude or another AI so it writes
   ASCII maps this app can read. It's generated from the same legend the parser uses, and its
   example map is checked by the tests, so it stays in sync with the app.
+
+## License
+
+[MIT](LICENSE). Use, copy, change and share it freely. The bundled fonts (Patrick Hand,
+IM Fell English, Cinzel, Roboto Condensed) are under the SIL Open Font License.
