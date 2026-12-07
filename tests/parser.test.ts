@@ -87,12 +87,12 @@ describe('sample dungeon (rulers, multi-line labels)', () => {
 describe('non-ASCII labels', () => {
   it('reads å, ä and ö in names and notes', () => {
     const m = parseAscii(`
-+----------------+
-|01 KÖK & SÖDRA  |
-|   SALEN        |
-|   fönster, låst|
-+----------------+`);
-    expect(m.rooms.map((r) => [r.name, r.notes])).toEqual([['KÖK & SÖDRA SALEN', ['fönster, låst']]]);
++----------------------+
+|01 KÄLLARE & ÖSTRA    |
+|   SALEN              |
+|   fönster, låst      |
++----------------------+`);
+    expect(m.rooms.map((r) => [r.name, r.notes])).toEqual([['KÄLLARE & ÖSTRA SALEN', ['fönster, låst']]]);
   });
 });
 describe('maps without rulers', () => {

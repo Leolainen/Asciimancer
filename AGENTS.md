@@ -4,6 +4,9 @@ Read this before changing anything. [SPEC.md](SPEC.md) holds the product decisio
 with the user in an interview). [README.md](README.md) holds user-facing behaviour.
 This file covers how the code is built and the rules for changing it.
 
+**What to work on next:** [PLAN.md](PLAN.md) is the agreed roadmap. Run `npm run plan` to see
+each feature's status and the line range of the next one, then read only that section.
+
 ## What the app is
 
 A local, static, browser-only app: paste an ASCII dungeon map, get a styled D&D 5e battle map.
@@ -33,7 +36,17 @@ line per step on success and details only on failure.
 | Dump a parsed map | `npm run parse -- map.txt` | debug grid, rooms, features, warnings |
 | Room sizes × pages per paper | `npm run rooms [-- map.txt]` | table (defaults to the sample dungeon) |
 | Update the sample snapshot | `npm run test:update` | only after checking the diff is intended; say so in the commit |
+| Pick the checks a change needs, and run them | `npm run verify` (`-- --dry`, `--all`, `--base origin/master`) | the steps it chose and why, then each step's one-liners |
+| Look for private campaign text | `npm run private:check` (also runs as the git pre-commit hook) | `✓ no private text` or file:line of each hit |
+| Session briefing for agents | `node scripts/agent/session-start.mjs` (automatic in Claude Code) | git state + roadmap status |
+| Roadmap status | `npm run plan` | one line per PLAN.md feature + the next section's line range |
 | Commit message check | automatic (`.githooks/commit-msg`, enabled by `npm install`) | rejects non-conventional messages with reasons |
+
+**Claude Code layer (`.claude/`):** a `SessionStart` hook prints the session briefing; skills
+`/next-feature`, `/verify` and `/finish-feature` run the roadmap workflow; `settings.json`
+pre-allows the checking commands (commit and push always ask). It contains no logic: **scripts
+live in `scripts/`**, and `.claude/` only calls them, so everything here also works without
+Claude Code.
 
 **Rules that save time and tokens:**
 - `e2e` and `shots` start their own Vite server on a free port and their own Chromium profile. Never kill the user's dev server (often on :5173), and you don't need one running.
@@ -205,6 +218,10 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - **Breaking changes** (e.g. the project `.json` format, the saved-state shape) get `!` after the type/scope plus a `BREAKING CHANGE:` footer, and must ship with a migration.
 - One logical change per commit, with tests in the same commit as the code they cover.
 - Only commit or push when the user asks. Never commit `node_modules/`, `dist/` or secrets.
+- **Never commit the user's real campaign maps** or text from them. The `pre-commit` hook
+  (`scripts/private-check.mjs`) builds its word list at run time from the private folder next to
+  the repo (`../dungeon-mapgen-private/`, or `$ASCIIMANCER_PRIVATE`), so the repo never contains
+  those words. If it fires, remove the text; never bypass it with `--no-verify`.
 
 ## Working with the user
 

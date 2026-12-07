@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run plan)",
+      "Bash(npm run verify:*)",
+      "Bash(npm run check:*)",
+      "Bash(npm run e2e:*)",
+      "Bash(npm run shots:*)",
+      "Bash(npm run pdf:preview:*)",
+      "Bash(npm run parse:*)",
+      "Bash(npm run rooms:*)",
+      "Bash(npm run private:check)",
+      "Bash(npm run test:*)",
+      "Bash(npm test)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)"
+    ],
+    "ask": [
+      "Bash(git commit:*)",
+      "Bash(git push:*)",
+      "Bash(npm run test:update:*)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent/session-start.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}

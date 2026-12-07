@@ -75,5 +75,11 @@ Decided in interview 2026-12-07.
   - a short valid example map
 - Options in the dialog: "with rulers" / "without rulers", and a free-text field ("describe your dungeon") that gets inserted into the prompt.
 
-## Later (not v1)
-- Keyword-based auto props, VTT export, hosted/phone app, visual layout editing, Swedish UI.
+## After v1 (decided 2026-12-07)
+- **Asciimancer is a map generator, not a play aid.** No features for use during a session (fog of
+  war, reveal mode, initiative, tokens). The user's group plays in person, so print output comes first.
+- Hosted on GitHub Pages, with a phone layout and pinch zoom: done.
+- Agreed roadmap, in order, with designs and open questions: [PLAN.md](PLAN.md). Undo/redo, share by
+  link, secret doors and traps, an **optional** GM key in the handout PDF (off by default), offline
+  and installable, clickable warnings, example maps, Universal VTT export, props from keywords.
+- Still later: visual layout editing, Swedish UI.
