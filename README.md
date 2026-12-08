@@ -14,8 +14,10 @@ No ASCII map yet? Asciimancer writes the prompt for you: describe your dungeon, 
 into your favourite AI chatbot, and paste the map it draws back in.
 
 - **Fast:** change a line of text, see the map redraw instantly.
-- **Table-ready:** true 1-inch squares, GM and player versions, secret rooms hidden from players.
-- **Yours:** runs entirely in your browser. No account, no server, no upload. Projects autosave.
+- **Table-ready:** true 1-inch squares, GM and player versions. Secret rooms, secret doors and
+  traps stay off the player map.
+- **Yours:** runs entirely in your browser. No account, no server, no upload. Projects autosave,
+  and a share link carries a whole project to a co-GM.
 
 ## Getting started
 
@@ -25,6 +27,7 @@ npm run dev     # open the printed address
 npm test        # parser and model tests
 npm run build   # static build in dist/
 npm run check   # typecheck + tests + build, one line each
+npm run verify  # everything a change needs (picks checks from the changed files)
 npm run e2e     # UI flows in headless Chromium
 npm run shots   # screenshots of every style (GM/player) in .artifacts/shots
 ```
@@ -75,7 +78,7 @@ The full feature spec is in [SPEC.md](SPEC.md).
 - **Hidden rooms hide their props.** On the player map, props inside a room marked
   "Hide room (secret)" are not drawn.
 - **Layering:** rugs always lie under other props; props are drawn on top of walls.
-- **No undo yet.** Delete removes a prop immediately.
+- Deleting a prop can be undone like any other change (see "Undo and redo").
 
 ### Saving
 - Projects are **saved automatically** in this browser (IndexedDB) as you work. **Projects**
