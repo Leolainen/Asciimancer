@@ -13,7 +13,7 @@ import { stairTarget } from '../model/project';
 import type { PlacedProp } from '../model/props';
 import { drawFloorPattern } from './floors';
 import { drawPlacedProp } from './props';
-import { cellAt, cellsPath, hideRooms, labelPoint, outlinePath, solidOwners, specialEdges, type EdgeItem } from './geometry';
+import { cellAt, cellsPath, hideRooms, hideSecrets, labelPoint, outlinePath, solidOwners, specialEdges, type EdgeItem } from './geometry';
 import { mulberry32, seedOf } from './rng';
 import type { Theme } from './themes';
 import { drawWalls, styledWallRuns } from './walls';
@@ -80,7 +80,7 @@ function prepare(model: MapModel, o: RenderOptions, styles: RoomStyles) {
   let m = model;
   if (o.mode === 'player') {
     const hidden = new Set(resolved.flatMap((r, i) => (r.player === 'hidden' ? [i] : [])));
-    m = hideRooms(model, hidden);
+    m = hideSecrets(hideRooms(model, hidden));
   }
   return { m, resolved };
 }
@@ -175,7 +175,7 @@ export function renderBase(ctx: Ctx, model: MapModel, theme: Theme, o: RenderOpt
 
   world();
   drawWalls(ctx, styledWallRuns(m, resolved), theme, px);
-  for (const e of specialEdges(m)) drawEdgeSymbol(ctx, e, theme);
+  for (const e of specialEdges(m)) drawEdgeSymbol(ctx, e, theme, px, ox);
   ctx.restore();
 }
 
@@ -332,7 +332,7 @@ function drawShelf(ctx: Ctx, x: number, y: number, theme: Theme, m: MapModel) {
 
 // ------------------------------------------------------------------ walls
 
-function drawEdgeSymbol(ctx: Ctx, e: EdgeItem, theme: Theme) {
+function drawEdgeSymbol(ctx: Ctx, e: EdgeItem, theme: Theme, px: number, ox: number) {
   const along = e.dir === 'h' ? ([1, 0] as const) : ([0, 1] as const);
   const across = e.dir === 'h' ? ([0, 1] as const) : ([1, 0] as const);
   const pt = (a: number, b: number): [number, number] => [
@@ -372,6 +372,20 @@ function drawEdgeSymbol(ctx: Ctx, e: EdgeItem, theme: Theme) {
     ctx.moveTo(...pt(0.5 - len / 2, 0));
     ctx.lineTo(...pt(0.5 + len / 2, 0));
     ctx.stroke();
+  } else if (e.kind === Edge.Secret) {
+    // The classic secret-door mark: the wall stays unbroken with an S across it. Drawn in pixels
+    // for crisp text, with a paper halo so it reads on top of the wall.
+    const [cx, cy] = pt(0.5, 0);
+    ctx.setTransform(1, 0, 0, 1, ox, ox);
+    const size = 0.62 * px;
+    ctx.font = `bold ${size}px ${theme.text.numberFont}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = size * 0.28;
+    ctx.strokeStyle = theme.text.halo ?? theme.paper;
+    ctx.strokeText('S', cx * px, cy * px);
+    ctx.fillStyle = theme.wall.color;
+    ctx.fillText('S', cx * px, cy * px);
   } else if (e.kind === Edge.Drape) {
     ctx.strokeStyle = theme.wall.color;
     ctx.lineWidth = Math.max(0.04, theme.wall.width * 0.4);
@@ -623,6 +637,25 @@ function drawFeature(ctx: Ctx, f: Feature, theme: Theme, px: number, ox: number,
         ctx.fillStyle = theme.text.color;
         ctx.fillText(String(target), cx * px, cy * px);
       }
+      break;
+    }
+    case 'trap': {
+      // Map-key style: a T in a square.
+      const s = 0.62;
+      const x0 = cx - s / 2;
+      const y0 = cy - s / 2;
+      ctx.fillStyle = theme.text.halo ?? theme.paper;
+      ctx.strokeStyle = theme.wall.color;
+      ctx.lineWidth = 0.045;
+      ctx.fillRect(x0, y0, s, s);
+      ctx.strokeRect(x0, y0, s, s);
+      ctx.setTransform(1, 0, 0, 1, ox, ox);
+      const size = 0.44 * px;
+      ctx.font = `bold ${size}px ${theme.text.numberFont}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = theme.wall.color;
+      ctx.fillText('T', cx * px, cy * px + size * 0.04);
       break;
     }
     case 'block': {

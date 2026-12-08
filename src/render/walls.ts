@@ -27,7 +27,7 @@ export function edgeStyle(resolved: ResolvedRoom[], a: number, b: number): WallS
   return best;
 }
 
-const isWallish = (k: number) => k === Edge.Wall || k === Edge.Door || k === Edge.Window;
+const isWallish = (k: number) => k === Edge.Wall || k === Edge.Door || k === Edge.Window || k === Edge.Secret;
 
 /** Straight runs of wall, split wherever the style changes. */
 export function styledWallRuns(m: MapModel, resolved: ResolvedRoom[]): Map<WallStyle, Run[]> {

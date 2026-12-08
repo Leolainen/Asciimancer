@@ -16,10 +16,10 @@ import { extractRulers } from './ruler';
 import { assignText, type Phrase } from './text';
 import { Cell, Edge, type EdgeKind, type Feature, type MapModel, type ParseOptions, type Room } from './types';
 
-const H_CAP = new Set(['-', '+', 'D', ':', ')']);
-const V_CAP = new Set(['|', '+', 'D', ':', ')']);
-/** Symbols that sit inside a wall line (door, window, drape). */
-const INLINE = new Set(['D', ':', ')']);
+const H_CAP = new Set(['-', '+', 'D', ':', ')', 'S']);
+const V_CAP = new Set(['|', '+', 'D', ':', ')', 'S']);
+/** Symbols that sit inside a wall line (door, window, drape, secret door). */
+const INLINE = new Set(['D', ':', ')', 'S']);
 const EPS = 1e-9;
 
 function kindOfChar(ch: string): EdgeKind {
@@ -30,6 +30,8 @@ function kindOfChar(ch: string): EdgeKind {
       return Edge.Window;
     case ')':
       return Edge.Drape;
+    case 'S':
+      return Edge.Secret;
     default:
       return Edge.Wall;
   }

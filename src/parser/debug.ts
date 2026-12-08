@@ -7,6 +7,7 @@ const H_EDGE: Record<number, string> = {
   [Edge.Drape]: '))',
   [Edge.Window]: '::',
   [Edge.Door]: 'DD',
+  [Edge.Secret]: 'SS',
 };
 const V_EDGE: Record<number, string> = {
   [Edge.None]: ' ',
@@ -15,6 +16,7 @@ const V_EDGE: Record<number, string> = {
   [Edge.Drape]: ')',
   [Edge.Window]: ':',
   [Edge.Door]: 'D',
+  [Edge.Secret]: 'S',
 };
 const FEATURE: Record<string, string> = {
   tree: '**',
@@ -22,6 +24,7 @@ const FEATURE: Record<string, string> = {
   'stairs-up': '<<',
   'stairs-down': '>>',
   block: '##',
+  trap: '^^',
 };
 
 /**

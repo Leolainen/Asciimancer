@@ -84,6 +84,34 @@ describe('sample dungeon (rulers, multi-line labels)', () => {
   });
 });
 
+describe('secret doors and traps', () => {
+  const m = parseAscii(readFileSync(new URL('./fixtures/secrets.txt', import.meta.url), 'utf8'));
+
+  it('reads S in a wall line as a secret door, vertical and horizontal', () => {
+    expect(count(m, Edge.Secret)).toBe(2);
+    expect(count(m, Edge.Door)).toBe(1);
+    // Vertical: between VAULT and STUDY, third square down. Horizontal: under VAULT, fourth square.
+    expect(m.vEdges[2 * (m.width + 1) + 6]).toBe(Edge.Secret);
+    expect(m.hEdges[4 * m.width + 3]).toBe(Edge.Secret);
+  });
+
+  it('leaves the S letters of a label touching the wall alone', () => {
+    // "3 CROSSROADS" sits right under the wall: one S under a corner, one under the secret door.
+    expect(room(m, '3').name).toBe('CROSSROADS');
+    expect(m.warnings).toEqual([]);
+  });
+
+  it('places a trap per ^ in the room it is in', () => {
+    const traps = m.features.filter((f) => f.kind === 'trap').map((f) => [f.x, f.y, f.roomId]);
+    expect(traps).toEqual([
+      [1, 3, room(m, '1').id], // "^^" is two characters = two squares
+      [2, 3, room(m, '1').id],
+      [10, 3, room(m, '2').id],
+      [8, 6, room(m, '3').id],
+    ]);
+  });
+});
+
 describe('non-ASCII labels', () => {
   it('reads å, ä and ö in names and notes', () => {
     const m = parseAscii(`

@@ -74,8 +74,8 @@ describe('AI prompt', () => {
       expect(m.warnings).toEqual([]);
       expect(m.rooms.map((r) => `${r.number} ${r.name}`)).toEqual(['1 GUARD ROOM', '2 ARMOURY', '3 GREAT HALL']);
       const edges = [...m.hEdges, ...m.vEdges];
-      for (const k of [Edge.Door, Edge.Window, Edge.Drape, Edge.Opening]) expect(edges).toContain(k);
-      expect(m.features.map((f) => f.kind).sort()).toEqual(['fountain', 'stairs-down', 'tree']);
+      for (const k of [Edge.Door, Edge.Window, Edge.Drape, Edge.Opening, Edge.Secret]) expect(edges).toContain(k);
+      expect(m.features.map((f) => f.kind).sort()).toEqual(['fountain', 'stairs-down', 'trap', 'tree']);
     }
     expect(parseAscii(withRulers(EXAMPLE_MAP)).scale.source).toEqual({ x: 'ruler', y: 'ruler' });
   });

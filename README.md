@@ -40,6 +40,12 @@ The full feature spec is in [SPEC.md](SPEC.md).
   by the room's **number**, or its **name** if it has no number. They survive edits to the
   ASCII as long as the room keeps that number/name. Renumbering a room drops its styling.
 
+### Secret doors and traps
+- Put **`S`** in a wall line (like `D`) for a secret door, and **`^`** inside a room for a trap
+  (`^^` covers two squares).
+- GM maps show the wall unbroken with an **S** across it, and a **T** in a square for a trap.
+- Player maps and every player export show a plain wall and no trap.
+
 ### Levels and stairs
 - Each level has its own ASCII map, room styles and props. Levels are numbered by their
   position in the tab bar (1, 2, 3…), and stairs use those numbers.

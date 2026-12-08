@@ -38,6 +38,7 @@ export interface TextResult {
 const LABEL = /^(\d{1,3}[a-zA-Z]?)(?:\s+(.+))?$/u;
 const FOUNTAIN = /^\(\s*o\s*\)$/;
 const TREES = /^\*+$/;
+const TRAPS = /^\^+$/;
 const HASHES = /^#+$/;
 const STAIRS = /^([<>])(\d*)$/;
 
@@ -72,6 +73,8 @@ export function assignText(phrases: Phrase[], isSolid: (region: number) => boole
       features.push({ kind: 'fountain', ...centre(p) });
     } else if (TREES.test(p.text)) {
       for (let c = p.start; c <= p.end; c++) features.push({ kind: 'tree', col: c, row: p.row });
+    } else if (TRAPS.test(p.text)) {
+      for (let c = p.start; c <= p.end; c++) features.push({ kind: 'trap', col: c, row: p.row });
     } else if (HASHES.test(p.text)) {
       // Loose # are resampled per square by the caller; solid regions become Cell.Solid.
     } else {

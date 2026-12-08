@@ -107,13 +107,13 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
 - **Wall runs:**
   - An H-run is a wall if it has `+` or ≥2 `-`.
   - A V-run is a wall if it has `|` or `+`.
-  - `D`/`:`/`)` at run ends are trimmed. This stops letters in labels (e.g. the `D` of `08 HOARD`, which sits on a wall corner) becoming doors.
+  - `D`/`S`/`:`/`)` at run ends are trimmed. This stops letters in labels (e.g. the `D` of `08 HOARD`, which sits on a wall corner) becoming doors.
 - **Text** (`text.ts`):
   - A label is `NN NAME` in capitals and may wrap onto the next line (hyphen joins).
   - Other text in a room becomes a GM note.
 - **Output:** `MapModel`.
   - `cells`: a room id, `Cell.Outside` (-1) or `Cell.Solid` (-2).
-  - `vEdges`/`hEdges`: `Uint8Array` of `Edge` kinds: None 0, Opening 1, Wall 2, Drape 3, Window 4, Door 5. Higher wins when merging.
+  - `vEdges`/`hEdges`: `Uint8Array` of `Edge` kinds: None 0, Opening 1, Wall 2, Drape 3, Window 4, Door 5, Secret 6. Higher wins when merging.
   - Also `rooms`, `features`, `scale` and `warnings`.
 - **The ASCII is the truth.** Anything the user sets in the UI is an *override keyed to the ASCII*, never a change to the model itself.
 
@@ -137,6 +137,8 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - Prop palettes are per theme in `render/props.ts`.
 - **Player mode:**
   - Hidden rooms become `Cell.Solid`, and their doors become walls (`hideRooms`).
+  - Secret doors become plain wall and traps are dropped (`hideSecrets`). Put any new GM-only marking
+    there too, so every exporter hides it.
   - Props in hidden rooms are skipped.
   - Notes are never shown.
 - **Fonts** are bundled with `@fontsource` and loaded before first render (`fonts.ts`).

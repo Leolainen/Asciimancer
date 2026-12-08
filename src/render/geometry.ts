@@ -26,7 +26,7 @@ export const vEdge = (m: MapModel, x: number, y: number) => m.vEdges[y * (m.widt
  * passes behind them; their symbols are drawn on top.
  */
 export function wallRuns(m: MapModel): Run[] {
-  const solidish = (k: number) => k === Edge.Wall || k === Edge.Door || k === Edge.Window;
+  const solidish = (k: number) => k === Edge.Wall || k === Edge.Door || k === Edge.Window || k === Edge.Secret;
   const runs: Run[] = [];
   for (let y = 0; y <= m.height; y++) {
     let start = -1;
@@ -218,6 +218,12 @@ export function hideRooms(m: MapModel, hidden: Set<number>): MapModel {
     vEdges,
     features: m.features.filter((f) => f.roomId == null || !hidden.has(f.roomId)),
   };
+}
+
+/** Player version: secret doors become plain wall and traps disappear (GM-only knowledge). */
+export function hideSecrets(m: MapModel): MapModel {
+  const plain = (edges: Uint8Array) => edges.map((k) => (k === Edge.Secret ? Edge.Wall : k));
+  return { ...m, hEdges: plain(m.hEdges), vEdges: plain(m.vEdges), features: m.features.filter((f) => f.kind !== 'trap') };
 }
 
 /** Outline (outer edges only) of the squares matching `match`. */

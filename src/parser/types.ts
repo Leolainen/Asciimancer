@@ -6,6 +6,8 @@ export const Edge = {
   Drape: 3,
   Window: 4,
   Door: 5,
+  /** Secret door: wall on player maps, wall with an S on GM maps. */
+  Secret: 6,
 } as const;
 export type EdgeKind = (typeof Edge)[keyof typeof Edge];
 
@@ -30,7 +32,7 @@ export interface Room {
   labelAt: { x: number; y: number } | null;
 }
 
-export type FeatureKind = 'tree' | 'fountain' | 'stairs-up' | 'stairs-down' | 'block';
+export type FeatureKind = 'tree' | 'fountain' | 'stairs-up' | 'stairs-down' | 'block' | 'trap';
 
 export interface Feature {
   kind: FeatureKind;

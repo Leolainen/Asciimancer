@@ -17,9 +17,11 @@ export const LEGEND: readonly LegendEntry[] = [
   { symbol: 'D', meaning: 'door (placed in a wall line)', placement: 'wall' },
   { symbol: ':', meaning: 'window (placed in a wall line)', placement: 'wall' },
   { symbol: ')', meaning: 'drapes / curtain wall (placed in a wall line)', placement: 'wall' },
+  { symbol: 'S', meaning: 'secret door (placed in a wall line; players see a plain wall)', placement: 'wall' },
   { symbol: '(spaces)', meaning: 'a gap of spaces in a straight wall line is an opening (max 30 ft)', placement: 'wall' },
   { symbol: '#', meaning: 'solid block: fill a walled area with # to make it solid (e.g. rock, shelves)', placement: 'room' },
   { symbol: '*', meaning: 'tree or bush', placement: 'room' },
+  { symbol: '^', meaning: 'trap (GM map only)', placement: 'room' },
   { symbol: '( o )', meaning: 'fountain', placement: 'room' },
   { symbol: '<', meaning: 'stairs up; optional target level, e.g. <1', placement: 'room' },
   { symbol: '>', meaning: 'stairs down; optional target level, e.g. >2', placement: 'room' },
@@ -33,6 +35,7 @@ export const WALL_CHARS = {
   door: 'D',
   window: ':',
   drape: ')',
+  secret: 'S',
 } as const;
 
 /** Default scale when the map has no rulers: 2 chars × 1 row = 5 ft. */

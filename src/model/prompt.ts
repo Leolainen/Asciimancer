@@ -11,10 +11,10 @@ export const EXAMPLE_MAP = `+-------------------+---------------+
 |1 GUARD ROOM       |2 ARMOURY      |
 |                   |               :
 |  guards play dice )               |
-|                   |               |
+|                   S               |
 +-------D-----------+---    --------+
 |3 GREAT HALL                       |
-|                                   |
+|                        ^          |
 :    *         ( o )        >       |
 |                                   |
 +-----------------------------------+`;
@@ -71,7 +71,7 @@ export function buildPrompt(o: PromptOptions): string {
 ## Walls and openings (placed on wall lines)
 ${table(wallSymbols)}
 
-Walls use \`${WALL_CHARS.corner}\` at every corner, T-junction and crossing, \`${WALL_CHARS.horizontal}\` for horizontal runs and \`${WALL_CHARS.vertical}\` for vertical runs. A door, window or drape replaces one wall character in the middle of a straight wall (not at a corner). Openings longer than ${MAX_OPENING_FT} ft are not allowed, and an opening in an outer wall (leading outside the map) is ignored: use a door there instead.
+Walls use \`${WALL_CHARS.corner}\` at every corner, T-junction and crossing, \`${WALL_CHARS.horizontal}\` for horizontal runs and \`${WALL_CHARS.vertical}\` for vertical runs. A door, secret door, window or drape replaces one wall character in the middle of a straight wall (not at a corner). Openings longer than ${MAX_OPENING_FT} ft are not allowed, and an opening in an outer wall (leading outside the map) is ignored: use a door there instead.
 
 ## Inside rooms
 ${table(roomSymbols)}

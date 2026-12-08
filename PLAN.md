@@ -183,7 +183,11 @@ readable error; e2e flow: copy the link, open it in a fresh page, the project ap
 ---
 
 ### 4. Secret doors and traps
-Status: todo
+Status: done
+
+**Decisions (user):** `S` = secret door (in a wall line, like `D`), `^` = trap (inside a room). GM
+map: a secret door is the wall drawn unbroken with a small **S** across it; a trap is a **T in a
+square**. Player map: secret doors are plain wall, traps are hidden.
 
 **Why:** secret doors are a dungeon staple, and the legend has no symbol for one. Traps are the
 other common GM-only marking.
