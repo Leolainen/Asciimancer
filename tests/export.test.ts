@@ -84,6 +84,9 @@ describe('AI prompt', () => {
     const p = buildPrompt({ rulers: false, description: 'A flooded crypt with three levels.' });
     for (const e of LEGEND) expect(p).toContain(e.symbol);
     expect(p).toContain('A flooded crypt with three levels.');
+    // Wall symbols next to letters are read as text: the prompt must say so.
+    expect(p).toContain('`D`, `S`, `:` and `)` must never have a letter directly beside them');
+    expect(p).toMatch(/Never let a word's letter sit in the same column as a vertical wall/);
     expect(p).not.toContain('## The dungeon to draw\n\n');
     expect(buildPrompt({ rulers: false, description: '  ' })).not.toContain('The dungeon to draw');
   });

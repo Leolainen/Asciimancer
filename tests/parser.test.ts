@@ -112,6 +112,38 @@ describe('secret doors and traps', () => {
   });
 });
 
+describe('letters of a word lined up with walls', () => {
+  // A one-row (10 ft) corridor whose name has a D or S exactly between the wall ends above and
+  // below it. Read top to bottom that column is "+", "D", "+": it must not become a door.
+  const corridor = (row: string) =>
+    parseAscii(
+      [
+        '+---------+---------+',
+        '|1 WEST   |2 EAST   |',
+        '+---------+---------+',
+        row,
+        '+---------+---------+',
+        '|3 NORTH  |4 SOUTH  |',
+        '+---------+---------+',
+      ].join('\n'),
+    );
+
+  it.each([
+    ['the D of CORRIDOR', '|    CORRIDOR       |', 'CORRIDOR'],
+    ['the S of VESTIBULE', '|       VESTIBULE   |', 'VESTIBULE'],
+  ])('%s stays text', (_, row, name) => {
+    const m = corridor(row);
+    expect(m.rooms.map((r) => r.name)).toEqual(['WEST', 'EAST', 'NORTH', 'SOUTH', name]);
+    expect(count(m, Edge.Door) + count(m, Edge.Secret)).toBe(0);
+    expect(m.warnings).toEqual([]);
+  });
+
+  it('still reads a real door in a vertical wall', () => {
+    const door = parseAscii(['+----+----+', '|1   |2   |', '|    D    |', '+----+----+'].join('\n'));
+    expect(count(door, Edge.Door)).toBe(1);
+  });
+});
+
 describe('non-ASCII labels', () => {
   it('reads å, ä and ö in names and notes', () => {
     const m = parseAscii(`

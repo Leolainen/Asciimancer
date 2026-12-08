@@ -56,6 +56,9 @@ export function buildPrompt(o: PromptOptions): string {
   const table = (list: typeof LEGEND) => list.map((e) => `  ${e.symbol.padEnd(9)} ${e.meaning}`).join('\n');
   const example = o.rulers ? withRulers(EXAMPLE_MAP) : EXAMPLE_MAP;
   const description = o.description.trim();
+  /** Symbols that sit in a wall line, as `D`, `S`, `:` and `)`: built from the legend so it can't drift. */
+  const inline = [WALL_CHARS.door, WALL_CHARS.secret, WALL_CHARS.window, WALL_CHARS.drape].map((c) => `\`${c}\``);
+  const inlineList = `${inline.slice(0, -1).join(', ')} and ${inline.at(-1)}`;
 
   return `You are drawing a D&D 5e dungeon map as plain ASCII text. The text will be pasted into a map generator that turns it into a battle map, so it must follow these rules exactly.
 
@@ -71,7 +74,7 @@ export function buildPrompt(o: PromptOptions): string {
 ## Walls and openings (placed on wall lines)
 ${table(wallSymbols)}
 
-Walls use \`${WALL_CHARS.corner}\` at every corner, T-junction and crossing, \`${WALL_CHARS.horizontal}\` for horizontal runs and \`${WALL_CHARS.vertical}\` for vertical runs. A door, secret door, window or drape replaces one wall character in the middle of a straight wall (not at a corner). Openings longer than ${MAX_OPENING_FT} ft are not allowed, and an opening in an outer wall (leading outside the map) is ignored: use a door there instead.
+Walls use \`${WALL_CHARS.corner}\` at every corner, T-junction and crossing, \`${WALL_CHARS.horizontal}\` for horizontal runs and \`${WALL_CHARS.vertical}\` for vertical runs. A door, secret door, window or drape replaces one wall character in the middle of a straight wall (not at a corner). In a wall line, ${inlineList} must never have a letter directly beside them: a symbol with a letter beside it is read as part of a word, not as a door. Openings longer than ${MAX_OPENING_FT} ft are not allowed, and an opening in an outer wall (leading outside the map) is ignored: use a door there instead.
 
 ## Inside rooms
 ${table(roomSymbols)}
@@ -80,6 +83,7 @@ ${table(roomSymbols)}
 - Put the room label inside the room, near its top-left: a number then the name in CAPITALS, e.g. \`1 GUARD ROOM\` or \`04 BARRACKS\`. A long name may continue in capitals on the next line.
 - Any other text inside a room (lowercase) is a GM note, e.g. \`guards play dice\`. Notes are hidden on the player map.
 - Text must stay inside its room and must not touch walls.
+- Labels and notes can contain the same characters as the wall symbols (${inlineList}). Never let a word's letter sit in the same column as a vertical wall directly above or below it (for example the D of CORRIDOR lined up with the walls that end at a corridor): shift the word by a character instead.
 
 ## Levels
 - Draw each level (floor) as a separate map. Stairs \`>\` lead down to the next level and \`<\` up to the previous one. Add a number to point at a specific level: \`>3\` leads to level 3.

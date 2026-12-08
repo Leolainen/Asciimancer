@@ -31,6 +31,9 @@ Decided in interview 2026-12-07.
   | `^` | trap: a T in a square on GM maps, hidden on player maps |
   | `( o )` | fountain |
   | `<` / `>` | stairs up / down; optional target level, e.g. `>2` |
+- **Wall symbols vs text:** `D`, `S`, `:` and `)` only count as wall symbols in a wall line with no
+  letter directly beside them; touching a letter, they're text (so words lined up with walls don't
+  become doors). The AI prompt tells the AI to keep letters away from them.
 - **Text**
   - `NN NAME` = room number + name; may wrap over lines (`02 GUARD-` / `ROOM`).
   - Other text in a room = GM notes (`statues, cobwebs`, `(sealed)`, `(garden)`).

@@ -108,6 +108,8 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - An H-run is a wall if it has `+` or ≥2 `-`.
   - A V-run is a wall if it has `|` or `+`.
   - `D`/`S`/`:`/`)` at run ends are trimmed. This stops letters in labels (e.g. the `D` of `08 HOARD`, which sits on a wall corner) becoming doors.
+  - In V-runs, a `D`/`S`/`:`/`)` with a **letter directly left or right** is text and breaks the run, so a word lined up between two wall ends (the `D` of `CORRIDOR`) isn't a door. H-runs don't need this: their symbols sit between dashes.
+  - The AI prompt (`model/prompt.ts`) states both rules, built from `WALL_CHARS`; a test checks the wording is there. Keep the prompt in step with any new wall-symbol rule.
 - **Text** (`text.ts`):
   - A label is `NN NAME` in capitals and may wrap onto the next line (hyphen joins).
   - Other text in a room becomes a GM note.

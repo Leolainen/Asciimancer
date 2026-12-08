@@ -40,6 +40,15 @@ The full feature spec is in [SPEC.md](SPEC.md).
   by the room's **number**, or its **name** if it has no number. They survive edits to the
   ASCII as long as the room keeps that number/name. Renumbering a room drops its styling.
 
+### Letters next to wall symbols
+- `D`, `S`, `:` and `)` are wall symbols *and* ordinary characters in labels and notes. In a
+  wall line they only count when they have no letter right beside them: a door is `--D--` or
+  `|`/`D`/`|` with space on both sides, never touching a word.
+- So letters in words are never read as doors, even when a word lines up with walls above and
+  below it (e.g. the D of a corridor named CORRIDOR sitting where two walls end).
+- To be safe, keep text from touching walls, and if a word's letter lines up with a vertical
+  wall, shift the word by one character. The AI prompt tells the AI the same.
+
 ### Secret doors and traps
 - Put **`S`** in a wall line (like `D`) for a secret door, and **`^`** inside a room for a trap
   (`^^` covers two squares).
@@ -148,6 +157,8 @@ The full feature spec is in [SPEC.md](SPEC.md).
 - **AI prompt** gives you a prompt to paste into ChatGPT, Claude or another AI so it writes
   ASCII maps this app can read. It's generated from the same legend the parser uses, and its
   example map is checked by the tests, so it stays in sync with the app.
+- It also tells the AI to keep letters away from `D`, `S`, `:` and `)` in wall lines, and not to
+  line a word's letters up with vertical walls (see "Letters next to wall symbols").
 
 ## License
 

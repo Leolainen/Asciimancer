@@ -97,15 +97,21 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
     }
   }
   // Vertical runs: a run of V_CAP chars is a wall if it contains | or +.
+  // A door/window/drape/secret symbol with a letter right beside it is part of a word (e.g. the D
+  // of "CORRIDOR" lined up between two wall ends), not a symbol in a vertical wall: a real one
+  // has room on both sides. (Horizontal walls are safe: their symbols sit between dashes.)
+  const isLetter = (x: string) => /\p{L}/u.test(x);
+  const vCap = (c: number, r: number) =>
+    V_CAP.has(ch(c, r)) && !(INLINE.has(ch(c, r)) && (isLetter(ch(c - 1, r)) || isLetter(ch(c + 1, r))));
   for (let c = 0; c < W; c++) {
     let r = 0;
     while (r < H) {
-      if (!V_CAP.has(ch(c, r))) {
+      if (!vCap(c, r)) {
         r++;
         continue;
       }
       let end = r;
-      while (end < H && V_CAP.has(ch(c, end))) end++;
+      while (end < H && vCap(c, end)) end++;
       const next = end;
       let s = r;
       while (s < end && INLINE.has(ch(c, s))) s++;
