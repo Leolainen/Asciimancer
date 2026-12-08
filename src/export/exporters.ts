@@ -6,6 +6,7 @@ import { Cell, type MapModel } from '../parser';
 import { DEFAULT_RENDER, mapPixelSize, renderMap, solidOwners, type RenderOptions, type Theme } from '../render';
 import { colName, fitHandout, fitPoster, PAGE_MARGIN, type PosterSize, SQUARE_PT, tileBattleMap, type PaperId } from './layout';
 import { PdfDoc, type PdfPage } from './pdf';
+import { keyEntries, layoutKey } from './key';
 import { battleRooms, roomCrop, roomTitle, type Crop } from './rooms';
 
 export interface ExportLevel {
@@ -265,12 +266,22 @@ export async function exportRoomMaps(
   return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
 }
 
-/** Handout: each level fit to one page with a title. */
+/** Pages of GM key for one level, on the paper and orientation of its map page. */
+export function handoutKeyPages(l: ExportLevel, paper: PaperId) {
+  const layout = fitHandout({ w: l.model.width + 2, h: l.model.height + 2 }, paper);
+  return { layout, pages: layoutKey(keyEntries(l.model, l.styles), layout.pageW, layout.pageH) };
+}
+
+/**
+ * Handout: each level fit to one page with a title. With `key` (GM version only), each map page is
+ * followed by its GM key: every room's number, name and notes.
+ */
 export async function exportHandout(
   levels: ExportLevel[],
   s: ExportSettings,
   paper: PaperId,
   progress: (text: string) => void,
+  key = false,
 ): Promise<Blob> {
   const doc = new PdfDoc();
   for (const l of levels) {
@@ -290,6 +301,17 @@ export async function exportHandout(
       gray: 0.4,
       align: 'center',
     });
+    // Notes are GM secrets: never on the player version, whatever the caller asks.
+    if (key && s.mode === 'gm') {
+      const { pages } = handoutKeyPages(l, paper);
+      pages.forEach((lines, i) => {
+        const kp = doc.addPage(layout.pageW, layout.pageH);
+        const more = pages.length > 1 ? ` (${i + 1} of ${pages.length})` : '';
+        kp.text(layout.pageW / 2, layout.titleY, `${s.projectName} – ${l.name}: GM key${more}`, { size: 15, bold: true, align: 'center' });
+        if (!lines.length) kp.text(layout.pageW / 2, layout.titleY + 30, 'No rooms on this level.', { size: 10, gray: 0.4, align: 'center' });
+        for (const t of lines) kp.text(t.x, t.y, t.text, { size: t.size, bold: t.bold, gray: t.bold ? 0 : 0.2 });
+      });
+    }
   }
   return new Blob([doc.toBytes() as BlobPart], { type: 'application/pdf' });
 }

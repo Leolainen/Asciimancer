@@ -223,14 +223,17 @@ player transform (no secret or trap visible), prompt example still parses with z
 ---
 
 ### 5. GM key in the handout PDF (optional)
-Status: todo
+Status: done
 
 **Why:** a printed cheat sheet that matches the map: each room's number, name and GM notes.
 
-**Decisions (user):** it must be **optional**: a checkbox in the export dialog, off by default.
-
-**Open questions:** include rooms without notes? (Suggest: yes, number and name only, so the list
-matches the map.) Only for the GM handout, or also for room battle maps? (Suggest: handout only.)
+**Decisions (user):**
+- It must be **optional**: a checkbox in the export dialog, off by default.
+- **List every room**, including rooms without notes (number and name only), so the key matches the map.
+- **Handout only**, not room battle maps.
+- The notes come from the room panel's **GM notes** textarea (`resolveRoom().notes`). That textarea
+  replaces the ASCII notes once edited; untouched rooms fall back to the ASCII notes. The ASCII can't hold
+  much text, so the textarea is where real notes live.
 
 **Design:**
 - Only offered for the **GM** version (never the player handout: notes are secret).

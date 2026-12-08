@@ -2,6 +2,7 @@ import {
   effectiveDpi,
   exportBattleMap,
   exportHandout,
+  handoutKeyPages,
   exportPng,
   exportPoster,
   exportRoomMaps,
@@ -25,12 +26,13 @@ export interface ExportDialogProps {
 
 type Kind = 'png' | 'rooms' | 'battle' | 'poster' | 'handout';
 
-const remembered: { kind: Kind; paper: PaperId; which: 'current' | 'all'; overlap: string; poster: PosterSize } = {
+const remembered: { kind: Kind; paper: PaperId; which: 'current' | 'all'; overlap: string; poster: PosterSize; key: boolean } = {
   kind: 'png',
   paper: 'a4',
   which: 'current',
   overlap: '1',
   poster: 'actual',
+  key: false,
 };
 
 const cm = (pt: number) => `${Math.round(ptToMm(pt) / 10)}`;
@@ -102,6 +104,11 @@ export function openExportDialog(p: ExportDialogProps) {
       ${radio('overlap', '1', '1 square', 'easier to line up')}
       ${radio('overlap', '0', 'None', 'fewer pages; trim and butt the edges')}
     </fieldset>
+    <fieldset class="${css.fieldset}" data-key-field>
+      <legend class="${css.legend}">GM key</legend>
+      <label class="${css.option}"><input type="checkbox" data-key /> Add a GM key
+        <span class="${css.itemMeta}">every room's number, name and GM notes, after each map page</span></label>
+    </fieldset>
     <p class="${css.text}" data-plan></p>
     <div class="${css.footer}">
       <span class="${css.status}" data-status></span>
@@ -123,6 +130,9 @@ export function openExportDialog(p: ExportDialogProps) {
   const overlapField = d.querySelector<HTMLElement>('[data-overlap-field]')!;
   const whichField = d.querySelector<HTMLElement>('[data-which-field]')!;
   const paperField = d.querySelector<HTMLElement>('[data-paper-field]')!;
+  const keyField = d.querySelector<HTMLElement>('[data-key-field]')!;
+  const keyBox = d.querySelector<HTMLInputElement>('[data-key]')!;
+  keyBox.checked = remembered.key;
   const plan = d.querySelector<HTMLElement>('[data-plan]')!;
   const status = d.querySelector<HTMLElement>('[data-status]')!;
   const go = d.querySelector<HTMLButtonElement>('[data-go]')!;
@@ -135,6 +145,8 @@ export function openExportDialog(p: ExportDialogProps) {
     paper: value('paper') as PaperId,
     overlap: Number(value('overlap') ?? 1),
     poster: (value('poster') ?? 'actual') as PosterSize,
+    /** Only for the GM handout: notes are secret. */
+    key: value('kind') === 'handout' && value('mode') === 'gm' && keyBox.checked,
   });
 
   // Recommendations are preselected until the user picks a size themselves.
@@ -161,7 +173,8 @@ export function openExportDialog(p: ExportDialogProps) {
       recommend('poster', recommendPoster(preLevels.map((l) => ({ w: l.model.width + 2, h: l.model.height + 2 }))), posterTouched);
     }
     const o = read();
-    Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap), poster: o.poster });
+    Object.assign(remembered, { kind: o.kind, paper: o.paper, which: o.which, overlap: String(o.overlap), poster: o.poster, key: keyBox.checked });
+    keyField.hidden = o.kind !== 'handout' || o.mode !== 'gm';
     paperField.hidden = o.kind === 'png' || o.kind === 'poster';
     posterField.hidden = o.kind !== 'poster';
     overlapField.hidden = o.kind !== 'battle' && o.kind !== 'rooms';
@@ -211,7 +224,13 @@ export function openExportDialog(p: ExportDialogProps) {
         why +
         '<br />Ask the print shop to print at 100 %, without scaling.';
     } else if (o.kind === 'handout') {
-      plan.textContent = `${levels.length} page${levels.length === 1 ? '' : 's'}, one per level.`;
+      const keyPages = o.key ? levels.reduce((n, l) => n + handoutKeyPages(l, o.paper).pages.length, 0) : 0;
+      const pages = levels.length + keyPages;
+      plan.textContent =
+        `${pages} page${pages === 1 ? '' : 's'}: ` +
+        (keyPages
+          ? `${levels.length === 1 ? 'the map' : `${levels.length} maps`} and ${keyPages} key page${keyPages === 1 ? '' : 's'}.`
+          : `one per level.`);
     } else {
       plan.textContent = levels.length > 1 ? `${levels.length} PNG files, one per level.` : '';
     }
@@ -248,7 +267,7 @@ export function openExportDialog(p: ExportDialogProps) {
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';
         download(blob, `${base}${lv}-poster-${o.poster}-${suffix}.pdf`);
       } else {
-        const blob = await exportHandout(levels, settings, o.paper, progress);
+        const blob = await exportHandout(levels, settings, o.paper, progress, o.key);
         const lv = levels.length === 1 ? `-${slug(levels[0]!.name)}` : '';
         download(blob, `${base}${lv}-handout-${suffix}.pdf`);
       }

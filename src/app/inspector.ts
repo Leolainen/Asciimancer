@@ -113,7 +113,7 @@ export function renderInspector(el: HTMLElement, p: InspectorProps) {
         <input class="${css.input}" data-name value="${esc(style.name ?? room.name ?? '')}" />
       </label>
       <label class="${css.stack}">GM notes <span class="${css.hint}">one per line</span>
-        <textarea class="${css.textarea}" rows="3" data-notes>${esc(style.notes ?? room.notes.join('\n'))}</textarea>
+        <textarea class="${css.textarea} ${css.notes}" rows="3" data-notes>${esc(style.notes ?? room.notes.join('\n'))}</textarea>
       </label>
       <label class="${css.row}">Player map
         <select class="${css.input}" data-player>
@@ -181,9 +181,17 @@ export function renderInspector(el: HTMLElement, p: InspectorProps) {
   $<HTMLInputElement>('[data-name]')!.addEventListener('input', (e) =>
     label('name', (e.target as HTMLInputElement).value, room.name ?? ''),
   );
-  $<HTMLTextAreaElement>('[data-notes]')!.addEventListener('input', (e) =>
-    label('notes', (e.target as HTMLTextAreaElement).value, room.notes.join('\n')),
-  );
+  // The notes box grows with its text (up to a cap set in CSS, then it scrolls).
+  const notesBox = $<HTMLTextAreaElement>('[data-notes]')!;
+  const grow = () => {
+    notesBox.style.height = 'auto';
+    notesBox.style.height = `${notesBox.scrollHeight + 2}px`;
+  };
+  requestAnimationFrame(grow); // after layout, so scrollHeight is real
+  notesBox.addEventListener('input', () => {
+    grow();
+    label('notes', notesBox.value, room.notes.join('\n'));
+  });
   $<HTMLSelectElement>('[data-player]')!.addEventListener('change', (e) => {
     const v = (e.target as HTMLSelectElement).value as PlayerVisibility;
     commit({ ...current, player: v === 'default' ? undefined : v }, false);

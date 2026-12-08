@@ -181,6 +181,15 @@ const flows = {
     // 2 ARMOURY is 40 × 25 ft: with its border it just fits one A4 page.
     await a.clickRoom('2');
     await page.fill('[data-battle]', true);
+    // GM notes for the key; the box grows with the text (and stops growing at its cap).
+    const notesHeight = () => page.eval(`document.querySelector('textarea[data-notes]').getBoundingClientRect().height`);
+    const before = await notesHeight();
+    await page.fill('textarea[data-notes]', 'rack of halberds\nlocked chest, key with the sergeant\none\ntwo\nthree');
+    const grown = await notesHeight();
+    assert(grown > before + 20, `notes box grows with text (${before} → ${grown})`);
+    await page.fill('textarea[data-notes]', Array.from({ length: 40 }, (_, i) => `line ${i}`).join('\n'));
+    assert((await notesHeight()) < 400, 'notes box stops growing at its cap');
+    await page.fill('textarea[data-notes]', 'rack of halberds\nlocked chest, key with the sergeant');
     await page.key('Escape', { vk: 27 });
     await page.click('[data-export]');
     const cases = [
@@ -205,6 +214,25 @@ const flows = {
         if (pages) eq(pdfPages(bytes), pages, `${kind} pages`);
       }
     }
+    // GM key: offered for the GM handout only; adds a key page with every room and its notes.
+    const keyShown = () => page.eval(`!document.querySelector('dialog [data-key-field]').hidden`);
+    eq(await keyShown(), true, 'key offered for the GM handout');
+    await page.fill('dialog [data-key]', true);
+    assert((await page.eval(`document.querySelector('dialog [data-plan]').textContent`)).includes('1 key page'), 'plan counts the key page');
+    await a.exportAndWait();
+    const keyed = (await download(/-handout-gm\.pdf$/)).bytes;
+    eq(pdfPages(keyed), 2, 'handout + key pages');
+    const text = keyed.toString('latin1');
+    for (const t of ['GM key', '1 GUARD ROOM', '2 ARMOURY', '3 GREAT HALL', 'locked chest, key with the sergeant', 'guards play dice'])
+      assert(text.includes(t), `key contains "${t}"`);
+    await a.radio('mode', 'player');
+    eq(await keyShown(), false, 'no key for the player handout');
+    await a.exportAndWait();
+    const player = (await download(/-handout-player\.pdf$/)).bytes;
+    eq(pdfPages(player), 1, 'player handout has no key, even with the box ticked');
+    assert(!player.toString('latin1').includes('locked chest'), 'player handout has no notes');
+    await a.radio('kind', 'battle');
+    eq(await keyShown(), false, 'no key for other formats');
     await page.click('dialog [data-dialog-close]');
   },
 

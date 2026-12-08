@@ -98,6 +98,8 @@
   border-radius: var(--radius);
 }
 .textarea { resize: vertical; }
+/* GM notes grow with their text (inspector.ts) up to about 12 lines, then scroll. */
+.notes { min-height: 4.5em; max-height: 18em; overflow-y: auto; }
 .colorRow {
   display: flex;
   gap: var(--space-2);
