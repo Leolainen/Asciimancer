@@ -23,5 +23,10 @@ if (!features.length) {
 }
 const mark = (s) => (s.startsWith('done') ? '✓' : s.startsWith('in progress') ? '▶' : '·');
 for (const f of features) console.log(`${mark(f.status)} ${f.n}. ${f.title}  [${f.status}]  lines ${f.start}-${f.end}`);
-const next = features.find((f) => f.status.startsWith('in progress')) ?? features.find((f) => !f.status.startsWith('done'));
+// "later" features are skipped until every "todo" is done.
+const open = (f) => !f.status.startsWith('done');
+const next =
+  features.find((f) => f.status.startsWith('in progress')) ??
+  features.find((f) => open(f) && !f.status.startsWith('later')) ??
+  features.find(open);
 console.log(next ? `next: ${next.n}. ${next.title} → sed -n '${next.start},${next.end}p' PLAN.md` : 'all features done');

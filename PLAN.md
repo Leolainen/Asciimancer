@@ -255,7 +255,7 @@ it's off.
 ---
 
 ### 6. Works offline, installable
-Status: todo
+Status: later (user decision 2026-12-09: a luxury, do it last)
 
 **Why:** usable at the table without wifi, and from the phone's home screen.
 
