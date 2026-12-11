@@ -12,7 +12,7 @@ const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`);
   return i >= 0 ? process.argv[i + 1] : def;
 };
-const themes = arg('themes', 'ink,parchment,classic-blue').split(',');
+const themes = arg('themes', 'ink,stipple,parchment,classic-blue').split(',');
 const modes = arg('modes', 'gm,player').split(',');
 const px = arg('px', '30');
 const out = resolve(ROOT, arg('out', '.artifacts/shots'));

@@ -10,7 +10,7 @@ each feature's status and the line range of the next one, then read only that se
 ## What the app is
 
 A local, static, browser-only app: paste an ASCII dungeon map, get a styled D&D 5e battle map.
-- **Styling:** three drawing styles, with per-room styling.
+- **Styling:** four drawing styles, with per-room styling.
 - **Editing:** props, multiple levels, and GM/player versions.
 - **Output:** PNG and print PDFs, with IndexedDB autosave and `.json` import/export.
 - **Name:** Asciimancer ("ASCII to dungeon map generator"). The storage identifiers keep the old name `dungeon-mapgen` on purpose: the IndexedDB name, the `dungeon-mapgen:draft` localStorage key and the `.json` `format` field. Renaming them would lose users' saved projects and break exported files. Don't change them without a migration.
@@ -134,7 +134,11 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - Interaction changes only redraw the overlay (`viewer.setOverlay`).
   - Put new interactive visuals in the overlay.
 - **Randomness:** always seeded (`rng.ts`: `mulberry32`, `seedOf`), so the same input renders identically. Never use `Math.random()` in render code.
-- **Themes** (`themes.ts`): `ink`, `parchment`, `classic-blue`.
+- **Themes** (`themes.ts`): `ink`, `stipple`, `parchment`, `classic-blue`.
+  - `stipple` ("Stippled ink") uses `ink.ts`: stippled outside band with pebbles (`outside.kind: 'stipple'`),
+    hand-drawn grid (`grid.wobble`), floor cracks (`cracks`) and a flat cast shadow (`cast`): rock, walls and
+    solid features (not stairs/traps) in `renderBase`, props (not rugs) in `renderOverlay`, light from the
+    north-west, multiplied onto floor only. Any theme can opt into these via the Theme fields.
   - Everything visual comes from the `Theme` object; don't hard-code colours in draw code.
   - Prop palettes are per theme in `render/props.ts`.
 - **Player mode:**

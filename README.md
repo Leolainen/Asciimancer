@@ -5,10 +5,10 @@
 **ASCII to dungeon map generator.** Sketch it in text, play it on a real map.
 
 Scribble your dungeon with `+`, `-`, `|` and a few letters, and Asciimancer conjures it into a
-gorgeous D&D 5e battle map in seconds. Pick hand-drawn ink, weathered parchment or classic
-blueprint blue. Dress the rooms with floors, braziers, barrels and treasure chests, stack whole levels
-connected by stairs, and print it: full-size battle maps, a single poster, handouts for your
-players, or one page for each encounter room.
+gorgeous D&D 5e battle map in seconds. Pick hand-drawn ink, stippled old-school ink, weathered
+parchment or classic blueprint blue. Dress the rooms with floors, braziers, barrels and treasure
+chests, stack whole levels connected by stairs, and print it: full-size battle maps, a single
+poster, handouts for your players, or one page for each encounter room.
 
 No ASCII map yet? Asciimancer writes the prompt for you: describe your dungeon, paste the prompt
 into your favourite AI chatbot, and paste the map it draws back in.

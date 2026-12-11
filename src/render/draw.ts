@@ -2,7 +2,8 @@
  * MapModel → canvas. Drawing happens in "square units" (1 = 5 ft) via a transform,
  * except text, which is drawn in pixels for crisp glyphs.
  *
- * Layer order: paper → outside (hatch/solid) → floors → grid → blocks → features → walls
+ * Layer order: paper → outside (hatch/solid/stipple) → floors → cast shadow → grid → cracks → blocks
+ * → features → walls
  * → doors etc. → labels → selection.
  */
 
@@ -16,9 +17,11 @@ import { drawPlacedProp } from './props';
 import { cellAt, cellsPath, hideRooms, hideSecrets, labelPoint, outlinePath, solidOwners, specialEdges, type EdgeItem } from './geometry';
 import { mulberry32, seedOf } from './rng';
 import type { Theme } from './themes';
+import { makeCanvas, type Ctx } from './canvas';
+import { drawCastShadow, drawCracks, drawInkGrid, drawStipple, fillOutsideFloor } from './ink';
 import { drawWalls, styledWallRuns } from './walls';
 
-export type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type { Ctx } from './canvas';
 
 export interface RenderOptions {
   pxPerSquare: number;
@@ -54,17 +57,6 @@ export function mapPixelSize(m: MapModel, o: Pick<RenderOptions, 'pxPerSquare' |
     width: Math.ceil((m.width + 2 * o.margin) * o.pxPerSquare),
     height: Math.ceil((m.height + 2 * o.margin) * o.pxPerSquare),
   };
-}
-
-function makeCanvas(w: number, h: number): { canvas: OffscreenCanvas | HTMLCanvasElement; ctx: Ctx } {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    const canvas = new OffscreenCanvas(w, h);
-    return { canvas, ctx: canvas.getContext('2d')! };
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  return { canvas, ctx: canvas.getContext('2d')! };
 }
 
 export interface Overlay {
@@ -138,6 +130,8 @@ export function renderBase(ctx: Ctx, model: MapModel, theme: Theme, o: RenderOpt
     ctx.lineJoin = 'round';
     ctx.stroke(indoorPath);
     ctx.fill(rockPath);
+  } else if (theme.outside.kind === 'stipple') {
+    drawStipple(ctx, m, theme, px, ox, W, H, indoorPath, rockPath);
   } else {
     drawHatching(ctx, m, theme, px, ox, W, H, indoorPath, rockPath);
   }
@@ -162,9 +156,20 @@ export function renderBase(ctx: Ctx, model: MapModel, theme: Theme, o: RenderOpt
     drawFloorPattern(ctx, r.floor, path, room.bounds, theme, seedOf(room.id, 11));
   }
 
+  // Cast shadow (light from the north-west) from everything solid: rock, walls and features.
+  // Stairs and traps lie flat; shelves are rock with shelves drawn on.
+  const runs = styledWallRuns(m, resolved);
+  drawCastShadow(ctx, theme, px, ox, W, H, floorPath, (c) => {
+    fillOutsideFloor(c, m, floorPath);
+    drawWalls(c, runs, theme, px);
+    for (const f of m.features) if (f.kind !== 'stairs-up' && f.kind !== 'stairs-down' && f.kind !== 'trap') drawFeature(c, f, theme, px, ox, o.level);
+  });
+
   // Grid: normal indoors, faint outdoors.
-  drawGrid(ctx, m, theme, indoorPath, 1);
-  drawGrid(ctx, m, theme, outdoorPath, 0.4);
+  const grid = theme.grid.wobble ? drawInkGrid : drawGrid;
+  grid(ctx, m, theme, indoorPath, 1);
+  grid(ctx, m, theme, outdoorPath, 0.4);
+  drawCracks(ctx, m, theme, indoorPath, (id) => resolved[id]!.floor === 'default' && !resolved[id]!.tint);
 
   for (const s of shelves) drawShelf(ctx, s.x, s.y, theme, m);
   for (const f of m.features) {
@@ -174,7 +179,7 @@ export function renderBase(ctx: Ctx, model: MapModel, theme: Theme, o: RenderOpt
   }
 
   world();
-  drawWalls(ctx, styledWallRuns(m, resolved), theme, px);
+  drawWalls(ctx, runs, theme, px);
   for (const e of specialEdges(m)) drawEdgeSymbol(ctx, e, theme, px, ox);
   ctx.restore();
 }
@@ -240,6 +245,14 @@ export function renderOverlay(
   );
   // Rugs lie under everything else.
   const ordered = [...visible.filter((p) => p.kind === 'rug'), ...visible.filter((p) => p.kind !== 'rug')];
+  if (theme.cast) {
+    // Props cast the same shadow as walls (rugs lie flat), onto floor only.
+    const { width: W, height: H } = mapPixelSize(model, o);
+    drawCastShadow(ctx, theme, px, ox, W, H, cellsPath(m, (c) => c >= 0), (c) => {
+      for (const p of ordered) if (p.kind !== 'rug') drawPlacedProp(c, p, theme, { px });
+    });
+    world();
+  }
   for (const p of ordered) drawPlacedProp(ctx, p, theme, { px });
 
   drawLabels(ctx, m, theme, o, ox, resolved);
@@ -555,11 +568,14 @@ function drawFeature(ctx: Ctx, f: Feature, theme: Theme, px: number, ox: number,
           canopy.quadraticCurveTo(cx + Math.cos(am) * rr, cy + Math.sin(am) * rr, x, y);
         }
       }
-      ctx.save();
-      ctx.translate(0.08, 0.1);
-      ctx.fillStyle = 'rgba(0,0,0,0.12)';
-      ctx.fill(canopy);
-      ctx.restore();
+      if (!theme.cast) {
+        // Soft drop shadow, unless the theme casts a real one.
+        ctx.save();
+        ctx.translate(0.08, 0.1);
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fill(canopy);
+        ctx.restore();
+      }
       ctx.fillStyle = theme.tree.fill;
       ctx.strokeStyle = theme.tree.stroke;
       ctx.lineWidth = 0.045;

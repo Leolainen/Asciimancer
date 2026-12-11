@@ -40,7 +40,7 @@ Decided in interview 2026-12-07.
 - Rooms found by flood fill; non-rectangular rooms supported (L-shapes, corridors).
 
 ## Rendering
-- Whole-map styles: **Hand-drawn ink** (crosshatch surround), **Parchment/sepia**, **Classic blue**.
+- Whole-map styles: **Hand-drawn ink** (crosshatch surround), **Stippled ink** (old-school stippled surround with pebbles, ink grid, floor cracks, flat gray shadows cast to the south-east by walls, solid features and props), **Parchment/sepia**, **Classic blue**.
 - 5 ft grid.
 
 ## Room editing (click a room)

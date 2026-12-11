@@ -2,7 +2,7 @@
  * Whole-map drawing styles. All sizes are in squares (1 = 5 ft) unless noted.
  */
 
-export type OutsideKind = 'hatch' | 'solid';
+export type OutsideKind = 'hatch' | 'solid' | 'stipple';
 
 export interface Theme {
   id: string;
@@ -11,7 +11,8 @@ export interface Theme {
   /** Procedural aged-paper texture under everything. */
   paperTexture: boolean;
   floor: string;
-  grid: { color: string; width: number; dash: number[] };
+  /** `wobble` > 0 draws each grid line by hand (in squares, max sideways drift). */
+  grid: { color: string; width: number; dash: number[]; wobble?: number };
   wall: { color: string; width: number; wobble: number; shadow: string | null };
   outside: { kind: OutsideKind; color: string; band: number; lineWidth: number };
   door: { fill: string; stroke: string };
@@ -21,6 +22,13 @@ export interface Theme {
   /** How room floor colours are laid over the paper/floor. */
   material: { alpha: number; blend: GlobalCompositeOperation };
   text: { color: string; numberFont: string; nameFont: string; noteFont: string; halo: string | null };
+  /**
+   * Flat shadow cast by walls, rock, solid features and props, offset by (dx, dy) squares: positive
+   * values put the light in the north-west. Multiplied onto the floor in `color`.
+   */
+  cast?: { color: string; dx: number; dy: number };
+  /** Hairline cracks in plain indoor floors: share of squares with one, line colour and width. */
+  cracks?: { chance: number; color: string; width: number };
 }
 
 export const THEMES: readonly Theme[] = [
@@ -45,6 +53,30 @@ export const THEMES: readonly Theme[] = [
       noteFont: '"Patrick Hand", "Comic Sans MS", cursive',
       halo: '#ffffff',
     },
+  },
+  {
+    id: 'stipple',
+    name: 'Stippled ink',
+    paper: '#ffffff',
+    paperTexture: false,
+    floor: '#ffffff',
+    grid: { color: 'rgba(20,18,16,0.85)', width: 0.03, dash: [], wobble: 0.02 },
+    wall: { color: '#141210', width: 0.2, wobble: 0.03, shadow: null },
+    outside: { kind: 'stipple', color: '#141210', band: 0.95, lineWidth: 0 },
+    door: { fill: '#ffffff', stroke: '#141210' },
+    window: { glass: '#eef2f3' },
+    tree: { fill: '#ffffff', stroke: '#141210' },
+    water: '#e4ebee',
+    material: { alpha: 0.6, blend: 'multiply' },
+    text: {
+      color: '#141210',
+      numberFont: '"Patrick Hand", "Comic Sans MS", cursive',
+      nameFont: '"Patrick Hand", "Comic Sans MS", cursive',
+      noteFont: '"Patrick Hand", "Comic Sans MS", cursive',
+      halo: '#ffffff',
+    },
+    cast: { color: '#b9b9b9', dx: 0.36, dy: 0.36 },
+    cracks: { chance: 0.4, color: 'rgba(20,18,16,0.75)', width: 0.014 },
   },
   {
     id: 'parchment',
