@@ -34,6 +34,18 @@ export interface Room {
 
 export type FeatureKind = 'tree' | 'fountain' | 'stairs-up' | 'stairs-down' | 'block' | 'trap';
 
+/** A place in the ASCII text as the user typed it: 0-based line and column (in characters). */
+export interface TextPos {
+  line: number;
+  col: number;
+}
+
+/** A parser warning; `at` points at the text it is about, when there is one. */
+export interface ParseWarning {
+  message: string;
+  at?: TextPos;
+}
+
 export interface Feature {
   kind: FeatureKind;
   /** Square coordinates. */
@@ -41,6 +53,8 @@ export interface Feature {
   y: number;
   roomId: number | null;
   targetLevel?: number;
+  /** Where its symbol is in the ASCII (not set for `#` blocks, which are per square). */
+  at?: TextPos;
 }
 
 export interface ScaleInfo {
@@ -62,7 +76,7 @@ export interface MapModel {
   rooms: Room[];
   features: Feature[];
   scale: ScaleInfo;
-  warnings: string[];
+  warnings: ParseWarning[];
 }
 
 export interface ParseOptions {

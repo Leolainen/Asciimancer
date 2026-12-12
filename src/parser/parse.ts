@@ -14,7 +14,7 @@
 import { DEFAULT_FT_PER_COL, DEFAULT_FT_PER_ROW, GRID_FT, MAX_OPENING_FT } from './legend';
 import { extractRulers } from './ruler';
 import { assignText, type Phrase } from './text';
-import { Cell, Edge, type EdgeKind, type Feature, type MapModel, type ParseOptions, type Room } from './types';
+import { Cell, Edge, type EdgeKind, type Feature, type MapModel, type ParseOptions, type ParseWarning, type Room, type TextPos } from './types';
 
 const H_CAP = new Set(['-', '+', 'D', ':', ')', 'S']);
 const V_CAP = new Set(['|', '+', 'D', ':', ')', 'S']);
@@ -37,22 +37,38 @@ function kindOfChar(ch: string): EdgeKind {
   }
 }
 
-function normalize(text: string, warnings: string[]): string[][] {
+/** Lines as arrays of characters, plus how many blank lines were dropped from the top. */
+function normalize(text: string, warnings: ParseWarning[]): { lines: string[][]; leading: number } {
   let src = text.normalize('NFC');
   if (src.includes('\t')) {
-    warnings.push('Tabs found and replaced with 4 spaces. Use spaces only for reliable alignment.');
+    const raw = src.split(/\r?\n/);
+    const line = raw.findIndex((l) => l.includes('\t'));
+    warnings.push({
+      message: 'Tabs found and replaced with 4 spaces. Use spaces only for reliable alignment.',
+      at: { line, col: Array.from(raw[line]!.slice(0, raw[line]!.indexOf('\t'))).length },
+    });
     src = src.replace(/\t/g, '    ');
   }
   const lines = src.split(/\r?\n/).map((l) => l.replace(/\s+$/u, ''));
-  while (lines.length && lines[0] === '') lines.shift();
+  let leading = 0;
+  while (lines.length && lines[0] === '') {
+    lines.shift();
+    leading++;
+  }
   while (lines.length && lines[lines.length - 1] === '') lines.pop();
-  return lines.map((l) => Array.from(l));
+  return { lines: lines.map((l) => Array.from(l)), leading };
 }
 
 export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
-  const warnings: string[] = [];
-  const ruler = extractRulers(normalize(text, warnings));
-  warnings.push(...ruler.warnings);
+  const warnings: ParseWarning[] = [];
+  const norm = normalize(text, warnings);
+  const ruler = extractRulers(norm.lines);
+  /** A char in the ruler-stripped grid → where it is in the text the user typed. */
+  const posOf = (row: number, col: number): TextPos => ({
+    line: norm.leading + (ruler.removed && row >= ruler.removedAt ? row + ruler.removed : row),
+    col: Math.floor(col),
+  });
+  for (const w of ruler.warnings) warnings.push(w.at ? { ...w, at: { ...w.at, line: w.at.line + norm.leading } } : w);
 
   const rows = ruler.lines;
   const H = rows.length;
@@ -171,7 +187,7 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
         minWallRow = Math.min(minWallRow, r);
       }
   if (minWallCol === W) {
-    warnings.push('No walls found. Draw rooms with + - | characters.');
+    warnings.push({ message: 'No walls found. Draw rooms with + - | characters.' });
     minWallCol = 0;
     minWallRow = 0;
   }
@@ -354,8 +370,26 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
     phrases.filter((p) => !exterior[p.region]),
     (reg) => (hashCount.get(reg) ?? 0) / (charCount.get(reg) ?? 1) >= 0.5,
   );
-  const strayText = phrases.filter((p) => exterior[p.region]).map((p) => p.text);
-  if (strayText.length) warnings.push(`Text outside any room was ignored: ${strayText.join(', ')}`);
+  const stray = phrases.filter((p) => exterior[p.region]);
+  if (stray.length) {
+    warnings.push({
+      message: `Text outside any room was ignored: ${stray.map((p) => p.text).join(', ')}`,
+      at: posOf(stray[0]!.row, stray[0]!.start),
+    });
+  }
+  // Where a warning about a room points: its label, else its first character.
+  const firstChar = new Map<number, TextPos>();
+  for (let r = 0; r < H; r++)
+    for (let c = 0; c < W; c++) {
+      if (isWall(c, r)) continue;
+      const reg = regionOfChar(c, r);
+      if (!firstChar.has(reg)) firstChar.set(reg, posOf(r, c));
+    }
+  const roomPos = (reg: number): TextPos | undefined => {
+    const l = textInfo.regions.get(reg)?.labelStart;
+    return l ? posOf(l.row, l.col) : firstChar.get(reg);
+  };
+  const regionOfRoom: number[] = [];
 
   // ---------------------------------------------------------------- resample to 5 ft squares
   const xOfVertex = (v: number) => ((v - 1) / 2 - originCol) * ftPerCol;
@@ -420,11 +454,12 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
     const info = textInfo.regions.get(reg);
     if (!regionsWithSquares.has(reg)) {
       const label = info?.number ?? info?.name ?? 'An unlabeled room';
-      warnings.push(`${label} disappeared when snapping to the 5 ft grid (it is narrower than 5 ft).`);
+      warnings.push({ message: `${label} disappeared when snapping to the 5 ft grid (it is narrower than 5 ft).`, at: roomPos(reg) });
       continue;
     }
     const id = rooms.length;
     roomIdOfRegion.set(reg, id);
+    regionOfRoom[id] = reg;
     rooms.push({
       id,
       key: '',
@@ -561,7 +596,7 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
     const sh = room.bounds.h * GRID_FT;
     if (Math.abs(wFt - sw) > EPS || Math.abs(hFt - sh) > EPS) {
       const label = [room.number, room.name].filter(Boolean).join(' ') || room.key;
-      warnings.push(`Snapped ${label}: ${fmt(wFt)}×${fmt(hFt)} ft → ${sw}×${sh} ft.`);
+      warnings.push({ message: `Snapped ${label}: ${fmt(wFt)}×${fmt(hFt)} ft → ${sw}×${sh} ft.`, at: roomPos(regionOfRoom[room.id]!) });
     }
   }
 
@@ -571,13 +606,13 @@ export function parseAscii(text: string, options: ParseOptions = {}): MapModel {
     const x = Math.floor(((f.col - originCol) * ftPerCol) / GRID_FT + EPS) - bx0;
     const y = Math.floor(((f.row - originRow) * ftPerRow) / GRID_FT + EPS) - by0;
     const cell = x >= 0 && y >= 0 && x < width && y < height ? cells[y * width + x]! : Cell.Outside;
-    const feature: Feature = { kind: f.kind, x, y, roomId: cell >= 0 ? cell : null };
+    const feature: Feature = { kind: f.kind, x, y, roomId: cell >= 0 ? cell : null, at: posOf(f.row, f.col) };
     if (f.targetLevel != null) feature.targetLevel = f.targetLevel;
     // Avoid duplicates when two chars land on the same square (e.g. ## at 2 chars per square).
     if (!features.some((g) => g.kind === feature.kind && g.x === x && g.y === y)) features.push(feature);
   }
 
-  warnings.push(...textInfo.warnings);
+  for (const w of textInfo.warnings) warnings.push({ message: w.message, at: posOf(w.row, w.col) });
 
   return {
     width,

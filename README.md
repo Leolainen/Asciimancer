@@ -38,6 +38,11 @@ The full feature spec is in [SPEC.md](SPEC.md).
 
 ## Behaviour to know
 
+### Warnings
+- Problems with the ASCII (snapped rooms, text outside any room, uneven rulers, stairs to a missing
+  level…) are listed under the editor. A warning underlined with dots knows where it is: click it to
+  select that line in the editor. If the ASCII panel is folded, it opens first.
+
 ### Rooms and styling
 - Room styles (floor, walls, indoor/outdoor, label overrides, player visibility) are stored
   by the room's **number**, or its **name** if it has no number. They survive edits to the

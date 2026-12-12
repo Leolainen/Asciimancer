@@ -354,6 +354,36 @@ const flows = {
     eq(await notice(), null, 'notice dismissed');
   },
 
+  async warnings(page, a) {
+    // Stray text on line 8 (0-based 7) of a map whose room 1 also snaps (its label is on line 2).
+    const map = ['+------------+', '|1 HALL      |', '|            |', '+------------+', '', '', '', '   lost words'].join('\n');
+    await a.setAscii(map);
+    const items = await page.eval(
+      `[...document.querySelectorAll('[data-warnings] li')].map(l => ({ text: l.textContent, link: !!l.querySelector('[data-warning]') }))`,
+    );
+    assert(items.length >= 2, `expected two warnings, got ${JSON.stringify(items)}`);
+    assert(items.every((w) => w.link), `every positioned warning is clickable: ${JSON.stringify(items)}`);
+    // Fold the panel first: clicking a warning (via the strip it is still in the DOM) must unfold it.
+    await page.click('[data-ascii-hide]');
+    await sleep(200);
+    await page.eval(`[...document.querySelectorAll('[data-warning]')].find(b => /outside any room/.test(b.textContent)).click()`);
+    await sleep(200);
+    const sel = await page.eval(`(() => { const e = document.querySelector('[data-ascii]');
+      return { focused: document.activeElement === e, text: e.value.slice(e.selectionStart, e.selectionEnd),
+               open: document.querySelector('[data-ascii-panel]').getBoundingClientRect().width > 200 }; })()`);
+    eq(sel, { focused: true, text: '   lost words', open: true }, 'warning selects its line in an unfolded editor');
+    await page.eval(`[...document.querySelectorAll('[data-warning]')].find(b => /Snapped/.test(b.textContent)).click()`);
+    await sleep(100);
+    eq(
+      await page.eval(`(() => { const e = document.querySelector('[data-ascii]'); return e.value.slice(e.selectionStart, e.selectionEnd); })()`),
+      '|1 HALL      |',
+      'snap warning selects the label line',
+    );
+    // For a look with --keep: the editor with its clickable warnings.
+    const box = await page.eval(`(() => { const r = document.querySelector('[data-ascii-panel]').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`);
+    await page.screenshot(join(OUT, 'warnings.png'), box);
+  },
+
   async collapse(page, a) {
     const width = (sel) => page.eval(`Math.round(document.querySelector('${sel}').getBoundingClientRect().width)`);
     const panel = '[data-ascii-panel]';

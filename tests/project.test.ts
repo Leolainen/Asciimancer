@@ -32,9 +32,10 @@ describe('stairs between levels', () => {
 
   it('warns about stairs into nowhere and one-way stairs', () => {
     const models = [level('>  <'), level('')];
+    // Positions count the blank first line of the template: the stairs row is line 3.
     expect(stairWarnings(models, 1)).toEqual([
-      'Stairs down in 1 HALL lead to level 2, which has no stairs back.',
-      "Stairs up in 1 HALL lead to level 0, which doesn't exist.",
+      { message: 'Stairs down in 1 HALL lead to level 2, which has no stairs back.', at: { line: 3, col: 3 } },
+      { message: "Stairs up in 1 HALL lead to level 0, which doesn't exist.", at: { line: 3, col: 6 } },
     ]);
   });
 

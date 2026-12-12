@@ -187,7 +187,7 @@ describe('maps without rulers', () => {
 +--+------+`);
     // 1 is 3 chars = 7.5 ft wide → snapped.
     expect(m.rooms.map((r) => r.bounds.w * 5)).toEqual([10, 15]);
-    expect(m.warnings.some((w) => w.startsWith('Snapped 1'))).toBe(true);
+    expect(m.warnings.some((w) => w.message.startsWith('Snapped 1'))).toBe(true);
   });
 });
 

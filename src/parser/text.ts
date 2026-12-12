@@ -4,6 +4,13 @@
 
 import type { FeatureKind } from './types';
 
+/** A warning about a phrase, positioned in the (ruler-stripped) char grid. */
+export interface TextWarning {
+  message: string;
+  row: number;
+  col: number;
+}
+
 export interface Phrase {
   text: string;
   row: number;
@@ -19,6 +26,8 @@ export interface RegionText {
   notes: string[];
   /** Centre of the label text, in char coordinates. */
   labelAt: { col: number; row: number } | null;
+  /** First char of the label text (where a warning about the room points). */
+  labelStart: { col: number; row: number } | null;
   solid: boolean;
 }
 
@@ -32,7 +41,7 @@ export interface RawFeature {
 export interface TextResult {
   regions: Map<number, RegionText>;
   features: RawFeature[];
-  warnings: string[];
+  warnings: TextWarning[];
 }
 
 const LABEL = /^(\d{1,3}[a-zA-Z]?)(?:\s+(.+))?$/u;
@@ -54,12 +63,12 @@ const centre = (p: Phrase) => ({ col: (p.start + p.end) / 2, row: p.row });
 export function assignText(phrases: Phrase[], isSolid: (region: number) => boolean): TextResult {
   const regions = new Map<number, RegionText>();
   const features: RawFeature[] = [];
-  const warnings: string[] = [];
+  const warnings: TextWarning[] = [];
 
   const info = (region: number): RegionText => {
     let r = regions.get(region);
     if (!r) {
-      r = { number: null, name: null, notes: [], labelAt: null, solid: isSolid(region) };
+      r = { number: null, name: null, notes: [], labelAt: null, labelStart: null, solid: isSolid(region) };
       regions.set(region, r);
     }
     return r;
@@ -121,7 +130,11 @@ export function assignText(phrases: Phrase[], isSolid: (region: number) => boole
     const r = info(p.region);
     const number = m[1]!;
     if (r.number != null && r.number !== number) {
-      warnings.push(`One area holds both ${r.number} and ${number}. Is a wall missing? Kept ${r.number}.`);
+      warnings.push({
+        message: `One area holds both ${r.number} and ${number}. Is a wall missing? Kept ${r.number}.`,
+        row: p.row,
+        col: p.start,
+      });
       continue;
     }
     used.add(p);
@@ -129,6 +142,7 @@ export function assignText(phrases: Phrase[], isSolid: (region: number) => boole
     if (r.number == null) {
       r.number = number;
       r.labelAt = centre(p);
+      r.labelStart = { col: p.start, row: p.row };
     }
     if (r.name == null && name != null) r.name = name;
   }
@@ -140,6 +154,7 @@ export function assignText(phrases: Phrase[], isSolid: (region: number) => boole
     used.add(p);
     r.name = continueName(p, p.text);
     r.labelAt ??= centre(p);
+    r.labelStart ??= { col: p.start, row: p.row };
   }
 
   // 3. Everything else is a note.

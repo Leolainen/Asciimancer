@@ -12,7 +12,8 @@ import {
 } from '../model/props';
 import { newLevel, stairsOf, stairWarnings, type Level } from '../model/project';
 import type { RoomStyle, RoomStyles } from '../model/roomStyle';
-import { Cell, modelToDebugAscii, parseAscii, type MapModel } from '../parser';
+import { Cell, modelToDebugAscii, parseAscii, type MapModel, type ParseWarning } from '../parser';
+import { textRange } from '../model/textPos';
 import { DEFAULT_RENDER, solidOwners, THEMES, themeById } from '../render';
 import css from './app.module.css';
 import { renderInspector } from './inspector';
@@ -202,6 +203,27 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     save();
   };
   $<HTMLButtonElement>('[data-ascii-hide]').addEventListener('click', () => setAsciiCollapsed(true));
+  // Clicking a warning selects its line in the editor, unfolding the editor first if needed.
+  let shownWarnings: ParseWarning[] = [];
+  warnings.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-warning]');
+    const at = b && shownWarnings[Number(b.dataset.warning)]?.at;
+    if (!at) return;
+    if (state.asciiCollapsed) setAsciiCollapsed(false);
+    const fold = root.querySelector<HTMLButtonElement>('[data-ascii-panel] [data-collapse]');
+    if (fold?.getAttribute('aria-expanded') === 'false') fold.click();
+    const r = textRange(editor.value, at);
+    editor.focus({ preventScroll: true });
+    editor.setSelectionRange(r.start, r.end);
+    // Scroll the line into view (a third from the top) and the column into view sideways.
+    const style = getComputedStyle(editor);
+    const lineH = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+    editor.scrollTop = Math.max(0, at.line * lineH - editor.clientHeight / 3);
+    const longest = Math.max(1, ...editor.value.split('\n').map((l) => Array.from(l).length));
+    const charW = editor.scrollWidth / longest;
+    editor.scrollLeft = Math.max(0, at.col * charW - editor.clientWidth / 3);
+    editor.scrollIntoView({ block: 'nearest' });
+  });
   asciiShow.addEventListener('click', () => setAsciiCollapsed(false));
   // Phone layout only (the buttons are hidden on desktop): fold the ASCII editor or the map away.
   for (const b of root.querySelectorAll<HTMLButtonElement>('[data-collapse]')) {
@@ -471,15 +493,23 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
     model = parseCached(lvl().ascii);
     const s = model.scale;
     status.textContent =
-      `${model.width * 5} × ${model.height * 5} ft · ${model.rooms.length} rooms · ` +
+      `${model.width * 5} × ${model.height * 5} ft · ${model.rooms.length} room${model.rooms.length === 1 ? '' : 's'} · ` +
       `1 char = ${s.ftPerCol} ft (${s.source.x}), 1 row = ${s.ftPerRow} ft (${s.source.y})`;
     const all = [...model.warnings, ...stairWarnings(state.levels.map((l) => parseCached(l.ascii)), state.active + 1)];
+    shownWarnings = all;
     warnings.hidden = all.length === 0;
-    warnings.innerHTML = all.map((w) => `<li>${esc(w)}</li>`).join('');
+    // Warnings that know where they are become buttons that jump there in the editor.
+    warnings.innerHTML = all
+      .map((w, i) =>
+        w.at
+          ? `<li><button class="${css.warningLink}" data-warning="${i}" title="Show line ${w.at.line + 1} in the ASCII map">${esc(w.message)}</button></li>`
+          : `<li>${esc(w.message)}</li>`,
+      )
+      .join('');
     // The folded ASCII strip still shows that there are problems.
     asciiBadge.hidden = all.length === 0;
     asciiBadge.textContent = `⚠ ${all.length}`;
-    asciiShow.title = all.length ? `Show ASCII map\n${all.join('\n')}` : 'Show ASCII map';
+    asciiShow.title = all.length ? `Show ASCII map\n${all.map((w) => w.message).join('\n')}` : 'Show ASCII map';
     if (state.selected && !selectedRoom()) state.selected = null;
     showInspector();
     draw();

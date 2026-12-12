@@ -117,6 +117,12 @@ used only by `app`. Never import `app/` from anything else. Never touch the DOM 
   - `cells`: a room id, `Cell.Outside` (-1) or `Cell.Solid` (-2).
   - `vEdges`/`hEdges`: `Uint8Array` of `Edge` kinds: None 0, Opening 1, Wall 2, Drape 3, Window 4, Door 5, Secret 6. Higher wins when merging.
   - Also `rooms`, `features`, `scale` and `warnings`.
+  - `warnings` are `ParseWarning { message, at?: TextPos }`; `at` is a 0-based line and column (in characters)
+    in the text **as typed**: `parseAscii` maps the ruler-stripped grid back through dropped blank lines and the
+    removed top ruler (`posOf`). Give every new warning an `at` when it is about a place. Features carry `at`
+    too, so model-level warnings (e.g. `stairWarnings`) can point at their symbol.
+  - The app turns positioned warnings into buttons; `model/textPos.ts` (`textRange`) converts a `TextPos` into
+    textarea offsets. `npm run parse` prints `line:col` before each warning.
 - **The ASCII is the truth.** Anything the user sets in the UI is an *override keyed to the ASCII*, never a change to the model itself.
 
 ### Stable keys

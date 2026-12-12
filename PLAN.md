@@ -291,7 +291,7 @@ to install it.
 ---
 
 ### 7. Clickable warnings
-Status: todo
+Status: done
 
 **Why:** parser warnings say what's wrong but not where. Clicking one should jump to the line in
 the ASCII editor.

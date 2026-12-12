@@ -110,6 +110,19 @@
   border-radius: var(--radius);
   font-size: 12px;
 }
+/* A warning that knows its place in the ASCII: click to select that line. */
+.warningLink {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.warningLink:hover { color: var(--color-accent); text-decoration-style: solid; }
 .parser {
   flex: 1;
   min-height: 0;
