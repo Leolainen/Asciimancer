@@ -16,6 +16,10 @@ A local, static, browser-only app: paste an ASCII dungeon map, get a styled D&D 
 - **Name:** Asciimancer ("ASCII to dungeon map generator"). The storage identifiers keep the old name `dungeon-mapgen` on purpose: the IndexedDB name, the `dungeon-mapgen:draft` localStorage key and the `.json` `format` field. Renaming them would lose users' saved projects and break exported files. Don't change them without a migration.
 - **No backend.** UI text is in English, though the user's own maps use Swedish labels (å/ä/ö must work everywhere).
 
+**Example projects** (`src/samples/*.json`, listed in `src/samples/index.ts`) are ordinary project files: edit
+one in the app, export it over the file, then run `npm run samples` (checks zero warnings, rewrites the thumbnail).
+`tests/samples.test.ts` checks every one loads, parses cleanly and only styles/props rooms that exist.
+
 The sample dungeon `tests/fixtures/sample.txt` (also the app's default map) uses the user's map format:
 1 char = 2.5 ft horizontally, 1 row = 5 ft vertically, with rulers. It is the main regression fixture:
 **every parser or renderer change must keep it parsing and rendering correctly.** Never commit the user's
@@ -35,6 +39,7 @@ line per step on success and details only on failure.
 | Inspect an exported PDF | `npm run pdf:preview -- file.pdf` (`--pages 1-8 --dpi 24`) | page count, page sizes, image ppi, contact-sheet path |
 | Dump a parsed map | `npm run parse -- map.txt` | debug grid, rooms, features, warnings |
 | Share-link length and round trip | `npm run link [-- project.json map.txt …]` | `✓ file: link N chars (json → compressed, %)`, ⚠ if long |
+| Check example projects + make thumbnails | `npm run samples` (`-- --only tavern,boss`, `--review`) | `✓ id: name, levels, sizes, rooms, props, style` per sample; WebP thumbs in `src/samples/thumbs/`; `--review` adds `.artifacts/samples-review/contact.png` |
 | Room sizes × pages per paper | `npm run rooms [-- map.txt]` | table (defaults to the sample dungeon) |
 | Update the sample snapshot | `npm run test:update` | only after checking the diff is intended; say so in the commit |
 | Pick the checks a change needs, and run them | `npm run verify` (`-- --dry`, `--all`, `--base origin/master`) | the steps it chose and why, then each step's one-liners |
@@ -64,6 +69,7 @@ Claude Code.
 
 `/dev/render.html` (dev server only) renders a map without the editor UI. `shots` uses it.
 - Query parameters: `theme`, `mode`, `labels`, `notes`, `px`, `ascii`, `asciiUrl`, `styles` (JSON), `sel`, `props` (JSON) and `selprop`.
+- `sample=<id>&level=<n>` renders an example project (`src/samples/<id>.json`) with its own style, room styles and props.
 - It sets `document.title = 'done'` when finished.
 
 ## Definition of done

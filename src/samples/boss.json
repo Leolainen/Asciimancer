@@ -1,0 +1,164 @@
+{
+  "format": "dungeon-mapgen",
+  "version": 1,
+  "name": "The Ash King's Throne",
+  "themeId": "stipple",
+  "playerLabels": "numbers",
+  "levels": [
+    {
+      "name": "Throne hall",
+      "ascii": "       +---------+\n       |3 VAULT  |\n+------+----S----+------+\n|                       |\n|                       |\n|           ^           |\n|                       |\n|  2 THRONE HALL        |\n|                       |\n|                       |\n|                       |\n|                       |\n+-------+---D---+-------+\n        |1 GATE |\n        |       |\n        |       |\n        +---D---+",
+      "roomStyles": {
+        "1": {
+          "notes": "two gargoyles wake when the door opens"
+        },
+        "2": {
+          "battleMap": true,
+          "notes": "the Ash King (boss), seated until attacked\nlair action on 20: the braziers flare (DEX save)"
+        },
+        "3": {
+          "player": "hidden",
+          "notes": "the king's hoard"
+        }
+      },
+      "props": [
+        {
+          "id": "s97",
+          "kind": "throne",
+          "room": "2",
+          "x": 6,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s98",
+          "kind": "brazier",
+          "room": "2",
+          "x": 4.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s99",
+          "kind": "brazier",
+          "room": "2",
+          "x": 7.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s100",
+          "kind": "pillar",
+          "room": "2",
+          "x": 2.5,
+          "y": 2.5,
+          "rot": 0
+        },
+        {
+          "id": "s101",
+          "kind": "pillar",
+          "room": "2",
+          "x": 9.5,
+          "y": 2.5,
+          "rot": 0
+        },
+        {
+          "id": "s102",
+          "kind": "pillar",
+          "room": "2",
+          "x": 2.5,
+          "y": 5.5,
+          "rot": 0
+        },
+        {
+          "id": "s103",
+          "kind": "pillar",
+          "room": "2",
+          "x": 9.5,
+          "y": 5.5,
+          "rot": 0
+        },
+        {
+          "id": "s104",
+          "kind": "pillar",
+          "room": "2",
+          "x": 2.5,
+          "y": 8.5,
+          "rot": 0
+        },
+        {
+          "id": "s105",
+          "kind": "pillar",
+          "room": "2",
+          "x": 9.5,
+          "y": 8.5,
+          "rot": 0
+        },
+        {
+          "id": "s106",
+          "kind": "rug",
+          "room": "2",
+          "x": 6,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s107",
+          "kind": "rubble",
+          "room": "2",
+          "x": 0.5,
+          "y": 9.5,
+          "rot": 0
+        },
+        {
+          "id": "s108",
+          "kind": "rubble",
+          "room": "2",
+          "x": 11.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s109",
+          "kind": "chest",
+          "room": "3",
+          "x": 0.5,
+          "y": 1.75,
+          "rot": 0
+        },
+        {
+          "id": "s110",
+          "kind": "chest",
+          "room": "3",
+          "x": 4.5,
+          "y": 1.75,
+          "rot": 0
+        },
+        {
+          "id": "s111",
+          "kind": "sack",
+          "room": "3",
+          "x": 4.25,
+          "y": 0.75,
+          "rot": 0
+        },
+        {
+          "id": "s112",
+          "kind": "statue",
+          "room": "1",
+          "x": 0.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s113",
+          "kind": "statue",
+          "room": "1",
+          "x": 3.5,
+          "y": 0.5,
+          "rot": 0
+        }
+      ]
+    }
+  ]
+}

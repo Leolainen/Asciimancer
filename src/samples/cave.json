@@ -1,0 +1,114 @@
+{
+  "format": "dungeon-mapgen",
+  "version": 1,
+  "name": "Owlbear Caves",
+  "themeId": "stipple",
+  "playerLabels": "numbers",
+  "levels": [
+    {
+      "name": "Caves",
+      "ascii": "        +---------------+\n        |               +-----------------+\n        |               |                 |\n    +---+               |                 |\n    |      1 MOUTH      |                 +---+\n    |                           2 POOL        |\n    |                                         |\n    |                   |                     |\n    |                   |                     |\n  +-+-----   -------+   |                     |\n  |                 +---+---------   ---------+\n  |                 |                         |\n  |   3 CAMP        |                         |\n  |                 |       4 DEN             |\n  |                                           |\n  +---+                                       |\n      |             |                         |\n      |             |             +-----------+\n      +-------------+-------------+",
+      "roomStyles": {
+        "1": {
+          "floor": "dirt",
+          "notes": "tracks lead deeper in"
+        },
+        "2": {
+          "floor": "water",
+          "notes": "waist-deep and ice cold\nsomething glints at the bottom"
+        },
+        "3": {
+          "floor": "dirt",
+          "notes": "four bandits, asleep at night"
+        },
+        "4": {
+          "floor": "dirt",
+          "battleMap": true,
+          "notes": "the owlbear and its den of bones"
+        }
+      },
+      "props": [
+        {
+          "id": "s23",
+          "kind": "rubble",
+          "room": "1",
+          "x": 2.5,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s24",
+          "kind": "rubble",
+          "room": "1",
+          "x": 7.5,
+          "y": 2.5,
+          "rot": 0
+        },
+        {
+          "id": "s25",
+          "kind": "campfire",
+          "room": "3",
+          "x": 4.5,
+          "y": 4.5,
+          "rot": 0
+        },
+        {
+          "id": "s26",
+          "kind": "sack",
+          "room": "3",
+          "x": 2.25,
+          "y": 2.25,
+          "rot": 0
+        },
+        {
+          "id": "s27",
+          "kind": "sack",
+          "room": "3",
+          "x": 2.75,
+          "y": 6.75,
+          "rot": 0
+        },
+        {
+          "id": "s28",
+          "kind": "crate",
+          "room": "3",
+          "x": 6.5,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s29",
+          "kind": "barrel",
+          "room": "3",
+          "x": 7.5,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s30",
+          "kind": "rubble",
+          "room": "4",
+          "x": 10.5,
+          "y": 5.5,
+          "rot": 0
+        },
+        {
+          "id": "s31",
+          "kind": "rubble",
+          "room": "4",
+          "x": 11.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s32",
+          "kind": "chest",
+          "room": "4",
+          "x": 11.5,
+          "y": 6.25,
+          "rot": 0
+        }
+      ]
+    }
+  ]
+}

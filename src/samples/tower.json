@@ -1,0 +1,217 @@
+{
+  "format": "dungeon-mapgen",
+  "version": 1,
+  "name": "The Wizard's Tower",
+  "themeId": "classic-blue",
+  "playerLabels": "numbers",
+  "levels": [
+    {
+      "name": "Ground floor",
+      "ascii": "+-----------:-----------+\n| 1 ENTRY HALL          |\nD                       :\n|                  >    |\n|                       |\n+-----D-----+-----D-----+\n| 2 GUARDS  | 3 STORE   |\n|           |           |\n|           |           |\n+-----------+-----------+",
+      "roomStyles": {
+        "1": {
+          "floor": "flagstone"
+        },
+        "2": {
+          "floor": "wood"
+        }
+      },
+      "props": [
+        {
+          "id": "s34",
+          "kind": "statue",
+          "room": "1",
+          "x": 2.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s35",
+          "kind": "statue",
+          "room": "1",
+          "x": 5.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s36",
+          "kind": "weapon-rack",
+          "room": "2",
+          "x": 3,
+          "y": 0.25,
+          "rot": 0
+        },
+        {
+          "id": "s37",
+          "kind": "bed",
+          "room": "2",
+          "x": 0.5,
+          "y": 2,
+          "rot": 0
+        },
+        {
+          "id": "s38",
+          "kind": "bed",
+          "room": "2",
+          "x": 5.5,
+          "y": 2,
+          "rot": 0
+        },
+        {
+          "id": "s39",
+          "kind": "crate",
+          "room": "3",
+          "x": 0.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s40",
+          "kind": "crate",
+          "room": "3",
+          "x": 1.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s41",
+          "kind": "barrel",
+          "room": "3",
+          "x": 5.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s42",
+          "kind": "sack",
+          "room": "3",
+          "x": 5.25,
+          "y": 0.75,
+          "rot": 0
+        }
+      ]
+    },
+    {
+      "name": "Library",
+      "ascii": "+-------------+---------+\n| ##########  |         |\n|             | 5 STUDY |\n| 4 LIBRARY   |    <    |\n:             |         :\n|             |         |\n|  >          D         |\n|             |         |\n| ##########  |         |\n+-------------+---------+",
+      "roomStyles": {
+        "4": {
+          "preset": "library",
+          "floor": "wood",
+          "blocks": "shelves"
+        },
+        "5": {
+          "floor": "wood",
+          "notes": "spellbook on the desk (locked, DC 15)"
+        }
+      },
+      "props": [
+        {
+          "id": "s44",
+          "kind": "round-table",
+          "room": "4",
+          "x": 4,
+          "y": 6,
+          "rot": 0
+        },
+        {
+          "id": "s45",
+          "kind": "chair",
+          "room": "4",
+          "x": 2.75,
+          "y": 6,
+          "rot": 0
+        },
+        {
+          "id": "s46",
+          "kind": "table",
+          "room": "5",
+          "x": 2.5,
+          "y": 6.5,
+          "rot": 0
+        },
+        {
+          "id": "s47",
+          "kind": "chair",
+          "room": "5",
+          "x": 2.5,
+          "y": 7.25,
+          "rot": 0
+        },
+        {
+          "id": "s48",
+          "kind": "rug",
+          "room": "5",
+          "x": 2,
+          "y": 5,
+          "rot": 90
+        }
+      ]
+    },
+    {
+      "name": "Laboratory",
+      "ascii": "+-----------:-----------+\n|                       +-----------+\n| 6 LABORATORY          |           |\n|                       |  7 ROOF   |\n:                       D           |\n|                       |           |\n|  <                    |           |\n|                       |           |\n|                       +-----------+\n+-----------------------+",
+      "roomStyles": {
+        "6": {
+          "floor": "tiles",
+          "battleMap": true,
+          "notes": "the wizard and two homunculi"
+        },
+        "7": {
+          "floor": "flagstone",
+          "outdoor": true
+        }
+      },
+      "props": [
+        {
+          "id": "s50",
+          "kind": "cauldron",
+          "room": "6",
+          "x": 6.5,
+          "y": 4.5,
+          "rot": 0
+        },
+        {
+          "id": "s51",
+          "kind": "table",
+          "room": "6",
+          "x": 9,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s52",
+          "kind": "table",
+          "room": "6",
+          "x": 9,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s53",
+          "kind": "bookshelf",
+          "room": "6",
+          "x": 4,
+          "y": 0.25,
+          "rot": 0
+        },
+        {
+          "id": "s54",
+          "kind": "brazier",
+          "room": "6",
+          "x": 10.5,
+          "y": 4.5,
+          "rot": 0
+        },
+        {
+          "id": "s55",
+          "kind": "statue",
+          "room": "7",
+          "x": 4.5,
+          "y": 3.5,
+          "rot": 0
+        }
+      ]
+    }
+  ]
+}

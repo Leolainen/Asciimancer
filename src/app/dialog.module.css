@@ -165,6 +165,41 @@
     padding-left: 22px;
   }
 }
+/* "New from example" cards: a grid that becomes one column on phones. */
+.examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.example {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-2);
+  font: inherit;
+  text-align: left;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.example:hover,
+.example:focus-visible { border-color: var(--color-accent); }
+.exampleThumb {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: #fff;
+  border-radius: calc(var(--radius) - 2px);
+}
+.exampleName { font-size: 14px; font-weight: 600; }
 .shareLink {
   width: 100%;
   font-family: var(--font-mono);

@@ -354,6 +354,30 @@ const flows = {
     eq(await notice(), null, 'notice dismissed');
   },
 
+  async examples(page, a) {
+    await page.fill('[data-project-name]', 'My map');
+    await sleep(900); // autosave debounce
+    await page.click('[data-projects]');
+    await page.waitFor(`document.querySelector('dialog [data-examples]')`);
+    await page.click('dialog [data-examples]');
+    await page.waitFor(`document.querySelectorAll('dialog [data-example]').length === 5`);
+    // Every thumbnail loads.
+    await page.waitFor(`[...document.querySelectorAll('dialog [data-example] img')].every(i => i.complete && i.naturalWidth > 0)`, 8000);
+    const box = await page.eval(`(() => { const r = document.querySelector('dialog[open]').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })()`);
+    await page.screenshot(join(OUT, 'examples.png'), box);
+    await page.click('dialog [data-example="tower"]');
+    await sleep(800);
+    eq(await page.eval(`document.querySelector('[data-project-name]').value`), "The Wizard's Tower", 'example opened');
+    const d = await a.draft();
+    eq([d.levels.length, d.themeId], [3, 'classic-blue'], 'example levels and style');
+    assert(/Opened the example/.test(await page.eval(`document.querySelector('[data-notice]')?.textContent ?? ''`)), 'notice says what opened');
+    // The old project is still there.
+    await page.click('[data-projects]');
+    await page.waitFor(`document.querySelectorAll('dialog [data-open]').length === 1`);
+    eq(await page.eval(`document.querySelector('dialog [data-list]').textContent.includes('My map')`), true, 'own project kept');
+    await page.click('dialog [data-dialog-close]');
+  },
+
   async warnings(page, a) {
     // Stray text on line 8 (0-based 7) of a map whose room 1 also snaps (its label is on line 2).
     const map = ['+------------+', '|1 HALL      |', '|            |', '+------------+', '', '', '', '   lost words'].join('\n');

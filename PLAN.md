@@ -318,7 +318,7 @@ bad ruler, click the warning, the caret is on that line.
 ---
 
 ### 8. Example maps
-Status: todo
+Status: done
 
 **Why:** new users shouldn't face an empty editor. A few good samples also show off the format.
 
@@ -343,6 +343,12 @@ campaign maps.
 e2e: create a project from an example and check its name and level count.
 
 **Done when:** the four examples open as new projects and look good in all three themes.
+
+**Decided:** five examples: the four above plus a boss room (one big encounter room marked as a
+battle map, with a secret vault and a trap). Each has its own drawing style (abbey ink, cave and
+boss stippled ink, tower classic blue, tavern parchment). Thumbnails are WebP (240×180 at 2×).
+The cave is blockier than a hand-drawn cave: bumps narrower than 30 ft read as openings and
+become separate rooms, so cave walls step in 35 ft+ chunks.
 
 ---
 

@@ -19,6 +19,7 @@ import css from './app.module.css';
 import { renderInspector } from './inspector';
 import { renderLevelTabs } from './levels';
 import { openExportDialog } from './exportDialog';
+import { openExamplesDialog } from './examplesDialog';
 import { openProjectsDialog } from './projectsDialog';
 import { openPromptDialog } from './promptDialog';
 import {
@@ -665,6 +666,13 @@ export function mountApp(root: HTMLElement, defaultAscii: string) {
         loadProject(data, newProjectId());
         await flush();
       },
+      onExamples: () =>
+        openExamplesDialog(async (data) => {
+          await flush();
+          loadProject(data, newProjectId());
+          await flush();
+          notify(`Opened the example "${data.name}" as a new project.`);
+        }),
       onExportJson: exportJson,
       shareLink: async () => shareUrl(location.href, await encodeProject(projectData())),
     });

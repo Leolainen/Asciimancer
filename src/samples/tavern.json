@@ -1,0 +1,358 @@
+{
+  "format": "dungeon-mapgen",
+  "version": 1,
+  "name": "The Prancing Goat",
+  "themeId": "parchment",
+  "playerLabels": "numbers",
+  "levels": [
+    {
+      "name": "Ground floor",
+      "ascii": "+-----:---------:-------+-----------+---------------+\n| 1 COMMON ROOM         | 2 KITCHEN | 7 YARD        |\n|                       |           |               |\n|                       D           D               |\n|                       |           |               |\nD                       |           |               |\n|                       +-----D-----+               |\n|                       | 3 STORE   |               D\n|                       |           |               |\n|                       |           |               |\n+---D-----+-----D-------+-----------+               |\n| 4 SNUG  | 5 GUESTS    | 6 STABLE  |               |\n:         |             |           D               |\n|         |             |           |               |\n+---------+-------------+-----------+---------------+",
+      "roomStyles": {
+        "1": {
+          "preset": "tavern",
+          "floor": "wood",
+          "walls": "wood",
+          "notes": "Mara the innkeeper\nrooms 5 sp a night"
+        },
+        "2": {
+          "floor": "tiles"
+        },
+        "3": {
+          "floor": "wood"
+        },
+        "4": {
+          "preset": "tavern",
+          "floor": "wood",
+          "walls": "wood",
+          "tint": "#a86f45"
+        },
+        "5": {
+          "floor": "wood"
+        },
+        "6": {
+          "floor": "dirt"
+        },
+        "7": {
+          "preset": "courtyard",
+          "floor": "cobblestone",
+          "outdoor": true
+        }
+      },
+      "props": [
+        {
+          "id": "s57",
+          "kind": "table",
+          "room": "1",
+          "x": 10.5,
+          "y": 5,
+          "rot": 90
+        },
+        {
+          "id": "s58",
+          "kind": "table",
+          "room": "1",
+          "x": 10.5,
+          "y": 7,
+          "rot": 90
+        },
+        {
+          "id": "s59",
+          "kind": "barrel",
+          "room": "1",
+          "x": 11.5,
+          "y": 4.5,
+          "rot": 0
+        },
+        {
+          "id": "s60",
+          "kind": "barrel",
+          "room": "1",
+          "x": 11.5,
+          "y": 7.5,
+          "rot": 0
+        },
+        {
+          "id": "s61",
+          "kind": "round-table",
+          "room": "1",
+          "x": 3,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s62",
+          "kind": "round-table",
+          "room": "1",
+          "x": 7,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s63",
+          "kind": "round-table",
+          "room": "1",
+          "x": 3,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s64",
+          "kind": "round-table",
+          "room": "1",
+          "x": 7,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s65",
+          "kind": "chair",
+          "room": "1",
+          "x": 1.75,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s66",
+          "kind": "chair",
+          "room": "1",
+          "x": 4.25,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s67",
+          "kind": "chair",
+          "room": "1",
+          "x": 5.75,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s68",
+          "kind": "chair",
+          "room": "1",
+          "x": 8.25,
+          "y": 3,
+          "rot": 0
+        },
+        {
+          "id": "s69",
+          "kind": "chair",
+          "room": "1",
+          "x": 1.75,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s70",
+          "kind": "chair",
+          "room": "1",
+          "x": 4.25,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s71",
+          "kind": "chair",
+          "room": "1",
+          "x": 5.75,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s72",
+          "kind": "chair",
+          "room": "1",
+          "x": 8.25,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s73",
+          "kind": "brazier",
+          "room": "1",
+          "x": 0.5,
+          "y": 9.5,
+          "rot": 0
+        },
+        {
+          "id": "s74",
+          "kind": "cauldron",
+          "room": "2",
+          "x": 0.5,
+          "y": 4.5,
+          "rot": 0
+        },
+        {
+          "id": "s75",
+          "kind": "table",
+          "room": "2",
+          "x": 3,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s76",
+          "kind": "barrel",
+          "room": "2",
+          "x": 0.5,
+          "y": 5.5,
+          "rot": 0
+        },
+        {
+          "id": "s77",
+          "kind": "crate",
+          "room": "3",
+          "x": 0.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s78",
+          "kind": "crate",
+          "room": "3",
+          "x": 1.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s79",
+          "kind": "barrel",
+          "room": "3",
+          "x": 5.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s80",
+          "kind": "barrel",
+          "room": "3",
+          "x": 5.5,
+          "y": 2.5,
+          "rot": 0
+        },
+        {
+          "id": "s81",
+          "kind": "sack",
+          "room": "3",
+          "x": 0.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s82",
+          "kind": "table",
+          "room": "4",
+          "x": 3,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s83",
+          "kind": "chair",
+          "room": "4",
+          "x": 1.75,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s84",
+          "kind": "chair",
+          "room": "4",
+          "x": 4.25,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s85",
+          "kind": "bed",
+          "room": "5",
+          "x": 0.5,
+          "y": 2,
+          "rot": 0
+        },
+        {
+          "id": "s86",
+          "kind": "bed",
+          "room": "5",
+          "x": 6.5,
+          "y": 2,
+          "rot": 0
+        },
+        {
+          "id": "s87",
+          "kind": "chest",
+          "room": "5",
+          "x": 6.5,
+          "y": 3.75,
+          "rot": 0
+        },
+        {
+          "id": "s88",
+          "kind": "chest",
+          "room": "5",
+          "x": 0.5,
+          "y": 3.75,
+          "rot": 0
+        },
+        {
+          "id": "s89",
+          "kind": "sack",
+          "room": "6",
+          "x": 0.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s90",
+          "kind": "sack",
+          "room": "6",
+          "x": 1,
+          "y": 0.75,
+          "rot": 0
+        },
+        {
+          "id": "s91",
+          "kind": "crate",
+          "room": "6",
+          "x": 5.5,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s92",
+          "kind": "well",
+          "room": "7",
+          "x": 4,
+          "y": 7,
+          "rot": 0
+        },
+        {
+          "id": "s93",
+          "kind": "cart",
+          "room": "7",
+          "x": 6,
+          "y": 11,
+          "rot": 0
+        },
+        {
+          "id": "s94",
+          "kind": "barrel",
+          "room": "7",
+          "x": 0.5,
+          "y": 13.5,
+          "rot": 0
+        },
+        {
+          "id": "s95",
+          "kind": "barrel",
+          "room": "7",
+          "x": 1.5,
+          "y": 13.5,
+          "rot": 0
+        }
+      ]
+    }
+  ]
+}

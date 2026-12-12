@@ -9,6 +9,8 @@ export interface ProjectsDialogProps {
   onOpen: (id: string) => void;
   onNew: () => void;
   onImport: (data: ProjectData) => void;
+  /** Opens the example picker (closes this dialog first). */
+  onExamples: () => void;
   onExportJson: () => void;
   /** The share link for the current project. */
   shareLink: () => Promise<string>;
@@ -25,6 +27,7 @@ export async function openProjectsDialog(p: ProjectsDialogProps) {
       .json file to back it up or move it to another computer.</p>
     <div class="${css.row}">
       <button class="${css.button}" data-new>+ New project</button>
+      <button class="${css.button}" data-examples>New from example…</button>
       <button class="${css.button}" data-import>Import .json…</button>
       <button class="${css.button}" data-export>Export current as .json</button>
       <input type="file" accept=".json,application/json" data-file hidden />
@@ -91,6 +94,10 @@ export async function openProjectsDialog(p: ProjectsDialogProps) {
   d.querySelector('[data-new]')!.addEventListener('click', () => {
     d.close();
     p.onNew();
+  });
+  d.querySelector('[data-examples]')!.addEventListener('click', () => {
+    d.close();
+    p.onExamples();
   });
   d.querySelector('[data-export]')!.addEventListener('click', p.onExportJson);
   const shareStatus = d.querySelector<HTMLElement>('[data-share-status]')!;

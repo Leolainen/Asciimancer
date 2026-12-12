@@ -30,6 +30,7 @@ npm run check   # typecheck + tests + build, one line each
 npm run verify  # everything a change needs (picks checks from the changed files)
 npm run e2e     # UI flows in headless Chromium
 npm run shots   # screenshots of every style (GM/player) in .artifacts/shots
+npm run samples # check the example maps and redraw their thumbnails
 ```
 
 Development workflow and conventions (for people and AI agents) are in [AGENTS.md](AGENTS.md).
@@ -87,6 +88,12 @@ The full feature spec is in [SPEC.md](SPEC.md).
   "Hide room (secret)" are not drawn.
 - **Layering:** rugs always lie under other props; props are drawn on top of walls.
 - Deleting a prop can be undone like any other change (see "Undo and redo").
+
+### Example maps
+
+Projects → **New from example…** shows five ready-made maps: an abbey, a cave, a three-storey tower,
+a tavern and a boss room set up as a battle map. Picking one opens it as a new project of your own;
+your other projects are untouched.
 
 ### Saving
 - Projects are **saved automatically** in this browser (IndexedDB) as you work. **Projects**

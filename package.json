@@ -22,7 +22,8 @@
     "link": "tsx scripts/link.ts",
     "plan": "node scripts/plan.mjs",
     "private:check": "node scripts/private-check.mjs --all",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "samples": "tsx scripts/samples.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

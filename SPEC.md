@@ -90,6 +90,8 @@ Decided in interview 2026-12-07.
 - Share by link: the whole project in the URL hash; opening a link always creates a new project.
 - GM key (optional, GM handout only): after each map page, every room's number, name and GM notes (room panel
   notes, else ASCII notes); rooms without notes listed too.
+- Example maps: Projects → "New from example…" opens one of five examples (abbey, cave, three-storey
+  tower, tavern, boss room) as a new project; never overwrites.
 - Secret doors (`S` in a wall) and traps (`^` in a room): GM-only marks; player maps show plain wall and no trap.
 - Agreed roadmap, in order, with designs and open questions: [PLAN.md](PLAN.md). Undo/redo, a collapsible
   ASCII panel on desktop, share by link, secret doors and traps, an **optional** GM key in the handout PDF (off by default), offline

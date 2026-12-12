@@ -1,0 +1,210 @@
+{
+  "format": "dungeon-mapgen",
+  "version": 1,
+  "name": "The Sunken Abbey",
+  "themeId": "ink",
+  "playerLabels": "numbers",
+  "levels": [
+    {
+      "name": "Ground floor",
+      "ascii": "     0         25        50        75        100       125 ft\n     |         |         |         |         |         |\n  0 -+--------D----------+-----------+-------:---------+\n    -|                   |           |                 |\n 10 -|  01 ENTRY HALL    | 02 GUARD- D  04 BARRACKS    |\n    -:                   D  ROOM     |                 |\n 20 -|  statues, cobwebs |           |  twelve bunks   :\n    -|                   |           |                 |\n 30 -|                   +---+       |                 |\n    -|                   |03 D       |                 |\n 40 -+-----------+---D---+---+-------+-----+-----D-----+\n    -|           |                         |           |\n 50 -| 06 CHAPEL |  05 CLOISTER            | 07 MESS & |\n    -|           |  (garden)               D  KITCHEN  :\n 60 -| old altar |    *               *    |           |\n    -|           )                         |           |\n 70 -|           )                         +--D--------+\n    -:           )          ( o )          |  08 HOARD |\n 80 -|           |  *                      |     +---+ |\n    -|           |                               |###| |\n 90 -|           |                               |###| |\n    -|           |    *               *    |     |###| |\n100 -|           |                         |     +---+ |\n    -|           |                         |           |\n110 -+----D------+-+--------    ---------+-+-----------+\n    -|             |                     |             |\n120 -| 09 WARD     | 10 CELLS            |  STAIRWELL  |\n    -|             |                     |             |\n130 -|             D chains, straw       |  (sealed)   |\n    -|             |                     D             |\n140 -|             |                     |             |\n    -|             |                     |             |\n150 -+-------------+---------------------+-------------+",
+      "roomStyles": {
+        "10": {
+          "preset": "cell",
+          "floor": "flagstone",
+          "tint": "#c4c0b8",
+          "walls": "bars"
+        },
+        "01": {
+          "floor": "flagstone"
+        },
+        "04": {
+          "floor": "wood"
+        },
+        "05": {
+          "preset": "courtyard",
+          "floor": "grass",
+          "outdoor": true
+        },
+        "06": {
+          "preset": "crypt",
+          "floor": "flagstone",
+          "tint": "#bcb7ad"
+        },
+        "07": {
+          "floor": "tiles"
+        }
+      },
+      "props": [
+        {
+          "id": "s1",
+          "kind": "statue",
+          "room": "01",
+          "x": 1.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s2",
+          "kind": "statue",
+          "room": "01",
+          "x": 8.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s3",
+          "kind": "bed",
+          "room": "04",
+          "x": 0.5,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "s4",
+          "kind": "bed",
+          "room": "04",
+          "x": 2.5,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "s5",
+          "kind": "bed",
+          "room": "04",
+          "x": 4.5,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "s6",
+          "kind": "bed",
+          "room": "04",
+          "x": 6.5,
+          "y": 1,
+          "rot": 0
+        },
+        {
+          "id": "s7",
+          "kind": "chest",
+          "room": "04",
+          "x": 0.5,
+          "y": 2.25,
+          "rot": 0
+        },
+        {
+          "id": "s8",
+          "kind": "chest",
+          "room": "04",
+          "x": 2.5,
+          "y": 2.25,
+          "rot": 0
+        },
+        {
+          "id": "s9",
+          "kind": "altar",
+          "room": "06",
+          "x": 3,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s10",
+          "kind": "brazier",
+          "room": "06",
+          "x": 1.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s11",
+          "kind": "brazier",
+          "room": "06",
+          "x": 4.5,
+          "y": 1.5,
+          "rot": 0
+        },
+        {
+          "id": "s12",
+          "kind": "table",
+          "room": "07",
+          "x": 2,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s13",
+          "kind": "table",
+          "room": "07",
+          "x": 4,
+          "y": 3.5,
+          "rot": 0
+        },
+        {
+          "id": "s14",
+          "kind": "cauldron",
+          "room": "07",
+          "x": 5.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s15",
+          "kind": "barrel",
+          "room": "07",
+          "x": 0.5,
+          "y": 0.5,
+          "rot": 0
+        },
+        {
+          "id": "s16",
+          "kind": "chest",
+          "room": "08",
+          "x": 1.5,
+          "y": 6.25,
+          "rot": 0
+        },
+        {
+          "id": "s17",
+          "kind": "sack",
+          "room": "08",
+          "x": 0.75,
+          "y": 7.25,
+          "rot": 0
+        },
+        {
+          "id": "s18",
+          "kind": "bed",
+          "room": "09",
+          "x": 1.5,
+          "y": 6,
+          "rot": 0
+        },
+        {
+          "id": "s19",
+          "kind": "bed",
+          "room": "09",
+          "x": 3.5,
+          "y": 6,
+          "rot": 0
+        },
+        {
+          "id": "s20",
+          "kind": "bed",
+          "room": "09",
+          "x": 5.5,
+          "y": 6,
+          "rot": 0
+        },
+        {
+          "id": "s21",
+          "kind": "rubble",
+          "room": "STAIRWELL",
+          "x": 3.5,
+          "y": 4.5,
+          "rot": 0
+        }
+      ]
+    }
+  ]
+}
